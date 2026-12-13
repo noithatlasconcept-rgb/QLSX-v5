@@ -1271,7 +1271,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="p-4 bg-emerald-950 text-white flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold">Sheet Bộ Phận Sản Xuất — 3 Công Đoạn: Cắt Ván • Dán Cạnh • Khoan Lỗ &amp; Chuyển Giao Hàng</h2>
+            <h2 class="text-base font-bold">Sheet Bộ Phận Sản Xuất — 3 Công Đoạn: Cắt Ván • Dán Cạnh • Khoan Lỗ &amp; Giao Hàng</h2>
             <p class="text-xs text-emerald-200">Chọn trực tiếp trạng thái từng công đoạn, chỉnh sửa deadline, mô tả công việc và ghi chú ngay trên bảng.</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap">
@@ -1469,7 +1469,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-[#0B3048]">🚚 Bàn Giao Hàng Hóa Nội Bộ (Tổ Mộc / KCS / PU)</h2>
-            <p class="text-xs text-slate-500">Nhận đầu việc khi bấm icon <b>🚚</b> từ tab Sản Xuất (giao đủ hoặc giao từng phần) • Đính kèm ảnh thực tế • Đồng bộ sheet <b>Giao Nhận Nội Bộ</b>.</p>
+            <p class="text-xs text-slate-500">Tự động nhận đầu việc khi SX hoàn thành 100% hoặc khi bấm <b>🚚 Giao hàng</b> từng phần (hiển thị cả 2 bên) • Đính kèm ảnh thực tế • Đồng bộ sheet <b>Giao Nhận Nội Bộ</b>.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="openHandoverFormModal(null)" class="px-3.5 py-2 rounded-xl bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-xs font-extrabold transition shadow-sm">
@@ -2035,8 +2035,8 @@
     <div class="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-5 shadow-xl border border-[#0B3048]/20 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
-          <h3 id="modalHandoverFormTitle" class="text-base font-extrabold text-[#0B3048]">🚚 Chuyển Giao Hàng Hóa Nội Bộ</h3>
-          <p id="modalHandoverFormSub" class="text-xs text-slate-500 mt-0.5">Chuyển đầu việc từ Sản Xuất sang Giao Hàng (hỗ trợ giao đủ hoặc giao từng phần kèm ảnh thực tế).</p>
+          <h3 id="modalHandoverFormTitle" class="text-base font-extrabold text-[#0B3048]">🚚 Giao Hàng Nội Bộ</h3>
+          <p id="modalHandoverFormSub" class="text-xs text-slate-500 mt-0.5">Giao đủ hoặc giao từng phần từ Sản Xuất sang Tổ Mộc / KCS / PU kèm ảnh thực tế.</p>
         </div>
         <button type="button" onclick="closeHandoverFormModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2 py-1">✕</button>
       </div>
@@ -2049,7 +2049,7 @@
           </select>
         </div>
         <div class="sm:col-span-2">
-          <label class="block font-bold text-[#0B3048] mb-1">📦 Hình Thức Chuyển Giao</label>
+          <label class="block font-bold text-[#0B3048] mb-1">📦 Hình Thức Giao Hàng</label>
           <select id="hoDeliveryMode" onchange="onChangeHandoverDeliveryMode()" class="w-full rounded-lg border border-[#0B3048]/40 bg-[#F2F0E9]/60 px-3 py-2 font-extrabold text-[#0B3048]">
             <option value="full">📦 Giao toàn bộ (100% đầu việc)</option>
             <option value="partial">🧩 Giao từng phần (Không đợi SX xong — chia Đợt 1, Đợt 2...)</option>
@@ -2130,7 +2130,7 @@
       </div>
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
         <button type="button" onclick="closeHandoverFormModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Hủy</button>
-        <button id="btnSubmitHandoverForm" type="button" onclick="submitHandoverForm()" class="px-4 py-2 rounded-lg bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-xs font-extrabold">💾 Lưu Phiếu &amp; Chuyển Giao</button>
+        <button id="btnSubmitHandoverForm" type="button" onclick="submitHandoverForm()" class="px-4 py-2 rounded-lg bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-xs font-extrabold">💾 Lưu Phiếu Giao Hàng</button>
       </div>
     </div>
   </div>
@@ -2906,6 +2906,7 @@
           if (t.stageDrill !== 'Không thực hiện') t.stageDrill = 'Hoàn thành';
 
           if (!t.actualDoneDate) t.actualDoneDate = refDate;
+          maybeAutoTransferCompletedProdTask(t, true);
           pushTaskToSheet(t, true);
         }
       });
@@ -5758,6 +5759,7 @@
           selectedTaskCodes.add(draft.code);
         }
       }
+      maybeAutoTransferCompletedProdTask(draft);
       saveState();
       populateTaskSelector();
       const sel = document.getElementById('formTaskSelect');
@@ -5787,10 +5789,11 @@
         showToast(`💾 Đã lưu ${code}`);
         return;
       }
+      const autoTransferred = maybeAutoTransferCompletedProdTask(t);
       populateTaskSelector();
       handleFormTaskChange();
       refreshAllViews();
-      showToast(`Đã cập nhật ${code}`);
+      if (!autoTransferred) showToast(`Đã cập nhật ${code}`);
     }
 
     function transferCurrentFormTaskToProd() {
@@ -9910,33 +9913,94 @@
       return `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold" title="Đang giao từng phần (${sum.count} đợt)">🚚 Phần (${sum.count})</span>`;
     }
 
+    function maybeAutoTransferCompletedProdTask(t, silent = false) {
+      if (!t || !t.code) return false;
+      const m = computeTaskMetrics(t);
+      const isProdDone100 = m.prodPct === 100 || Boolean(t.actualDoneDate);
+      if (!isProdDone100) return false;
+      appState.handovers = Array.isArray(appState.handovers) ? appState.handovers : [];
+      const sum = getTaskHandoverSummary(t.code);
+      if (sum.hasFullOrFinal) return false;
+
+      const nowStr = getLocalDateTimeNow();
+      const qtyTxt = (t.boardQty > 0 ? `${t.boardQty} tấm` : '') + (t.edgeMeters > 0 ? `${t.boardQty > 0 ? ' • ' : ''}${t.edgeMeters} md` : '');
+      const hasPartialBefore = sum.count > 0;
+      const payload = {
+        id: '',
+        taskCode: t.code,
+        customer: t.customer || '',
+        goodsInfo: hasPartialBefore
+          ? `${t.title || t.code} — Giao nốt phần còn lại (Đợt ${sum.count + 1})`
+          : (t.title || t.code),
+        quantity: qtyTxt || '1 bộ',
+        fromDept: 'Xưởng Gia Công (CNC / Cắt Ván)',
+        toDept: '⏳ Chưa chọn tổ nhận',
+        sender: t.prodStaff || (currentUser && currentUser.fullName) || '',
+        receiver: '',
+        status: '📦 Chờ giao (SX xong)',
+        note: hasPartialBefore
+          ? `[Giao nốt phần còn lại] SX hoàn thành 100% (trước đó đã giao từng phần ${sum.count} đợt)`
+          : '[Giao đủ 100%] Tự động chuyển từ Sản Xuất khi hoàn thành 100%',
+        handoverTime: nowStr,
+        imageUrls: []
+      };
+
+      if (isInsideGoogleAppsScript()) {
+        const tempId = 'GN-AUTO-' + Date.now().toString().slice(-6);
+        appState.handovers.unshift({ ...payload, id: tempId });
+        saveState();
+        window.google.script.run
+          .withSuccessHandler(res => {
+            if (res && Array.isArray(res.handovers)) {
+              appState.handovers = res.handovers;
+              saveState();
+              renderHandoverTab();
+              renderProductionTable();
+              renderOverviewTable();
+            }
+          })
+          .withFailureHandler(err => {
+            showToast('⚠️ Lỗi tự động lưu phiếu giao hàng lên Sheet: ' + (err && err.message ? err.message : err), 'warning');
+          })
+          .saveHandoverRecord(payload, getAuthPayload());
+      } else {
+        payload.id = 'GN-' + Date.now().toString().slice(-6);
+        appState.handovers.unshift(payload);
+        saveState();
+      }
+      if (!silent) {
+        showToast(`🚚 ${t.code} đã hoàn thành SX 100% — tự động chuyển sang tab Giao Hàng!`);
+      }
+      return true;
+    }
+
     function renderProdHandoverBtnHtml(t, m) {
       const sum = getTaskHandoverSummary(t.code);
       const isProdDone = m.prodPct === 100 || Boolean(t.actualDoneDate);
       let cls = 'w-full px-2 py-1 rounded-lg text-[10px] font-extrabold transition flex items-center justify-center gap-1 border shadow-sm ';
-      let label = '🚚 Giao phần';
-      let tip = 'Chuyển giao từng phần sang tab Bàn Giao Hàng Hóa (không cần đợi SX xong 100%)';
+      let label = '🚚 Giao hàng';
+      let tip = 'Bấm để giao hàng (hỗ trợ giao từng phần khi SX chưa xong 100% — hiển thị cả 2 bên)';
       if (sum.count > 0) {
         if (sum.hasFullOrFinal && sum.receivedCount === sum.count) {
           cls += 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300';
-          label = `✅ Đã giao (${sum.count})`;
-          tip = `Đã chuyển giao ${sum.count} phiếu & tổ đã xác nhận nhận đủ • Bấm để giao bổ sung nếu cần`;
+          label = `✅ Đã giao hàng (${sum.count})`;
+          tip = `Đã giao hàng ${sum.count} phiếu & tổ đã xác nhận nhận đủ • Bấm để giao bổ sung nếu cần`;
         } else if (sum.hasFullOrFinal) {
           cls += 'bg-sky-50 hover:bg-sky-100 text-sky-800 border-sky-300';
-          label = `🚚 Đã giao (${sum.count})`;
-          tip = `Đã chuyển giao ${sum.count} phiếu sang tab Bàn Giao • Bấm để tạo thêm đợt giao`;
+          label = `🚚 Đã giao hàng (${sum.count})`;
+          tip = `Đầu việc đã qua tab Giao Hàng (${sum.count} phiếu) • Bấm để tạo thêm đợt giao`;
         } else {
           cls += 'bg-amber-500 hover:bg-amber-400 text-white border-amber-600';
-          label = `🚚 Giao phần (${sum.count})`;
-          tip = `Đã giao từng phần ${sum.count} đợt • Bấm để chuyển tiếp Đợt ${sum.count + 1} hoặc giao nốt phần còn lại`;
+          label = `🚚 Giao hàng (${sum.count} đợt)`;
+          tip = `Đang giao từng phần (${sum.count} đợt — hiển thị cả ở Sản Xuất & Giao Hàng) • Bấm để giao tiếp Đợt ${sum.count + 1}`;
         }
       } else if (isProdDone) {
         cls += 'bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] border-[#0B3048]';
-        label = '🚚 Chuyển Giao';
-        tip = 'SX đã hoàn thành 100% — bấm để chuyển ngay sang tab Bàn Giao Hàng Hóa';
+        label = '🚚 Giao hàng';
+        tip = 'SX đã hoàn thành 100% — bấm để giao hàng ngay sang Tổ Mộc / KCS / PU';
       } else {
         cls += 'bg-white hover:bg-sky-50 text-[#0B3048] border-[#0B3048]/30';
-        label = '🚚 Giao phần';
+        label = '🚚 Giao hàng';
       }
       return `<button type="button" onclick="openTransferFromProdModal('${escAttr(t.code)}')" title="${escAttr(tip)}" class="${cls}">${label}</button>`;
     }
@@ -10201,7 +10265,7 @@
 
       document.getElementById('modalHandoverFormTitle').textContent = rec
         ? `✏️ Sửa Phiếu Bàn Giao ${rec.id}`
-        : (prefillTask ? `🚚 Chuyển Giao Hàng Từ SX: ${prefillTask.code}` : '🚚 Tạo Phiếu Bàn Giao Hàng Hóa');
+        : (prefillTask ? `🚚 Giao Hàng: ${prefillTask.code}` : '🚚 Tạo Phiếu Giao Hàng');
 
       const taskSel = document.getElementById('hoTaskSelect');
       if (taskSel) {
@@ -10228,7 +10292,7 @@
         document.getElementById('hoStatus').value = '🚚 Đang giao';
         document.getElementById('hoFromDept').value = 'Xưởng Gia Công (CNC / Cắt Ván)';
         document.getElementById('hoToDept').value = 'Tổ Mộc 1 (A. Ánh)';
-        document.getElementById('hoSender').value = prefillTask.prodStaff || currentAuthUser?.fullName || '';
+        document.getElementById('hoSender').value = prefillTask.prodStaff || (currentUser && currentUser.fullName) || '';
         document.getElementById('hoReceiver').value = '';
         document.getElementById('hoNote').value = isProdDone ? '' : `Giao trước từng phần khi SX đang đạt ${m.prodPct}%`;
         onChangeHandoverDeliveryMode();
@@ -10252,7 +10316,7 @@
         document.getElementById('hoStatus').value = rec ? (rec.status || '🚚 Đang giao') : '🚚 Đang giao';
         document.getElementById('hoFromDept').value = rec ? (rec.fromDept || 'Xưởng Gia Công (CNC / Cắt Ván)') : 'Xưởng Gia Công (CNC / Cắt Ván)';
         document.getElementById('hoToDept').value = rec ? (rec.toDept || 'Tổ Mộc 1 (A. Ánh)') : 'Tổ Mộc 1 (A. Ánh)';
-        document.getElementById('hoSender').value = rec ? (rec.sender || '') : (currentAuthUser?.fullName || '');
+        document.getElementById('hoSender').value = rec ? (rec.sender || '') : ((currentUser && currentUser.fullName) || '');
         document.getElementById('hoReceiver').value = rec ? (rec.receiver || '') : '';
         document.getElementById('hoNote').value = rec ? (rec.note || '') : '';
       }
@@ -10349,7 +10413,7 @@
       confirmingHandoverId = rec.id;
       hoConfirmImagesDraft = [];
       document.getElementById('hoConfirmSubtitle').textContent = `${rec.id} • ${rec.goodsInfo} → ${rec.toDept}`;
-      document.getElementById('hoConfirmReceiver').value = rec.receiver || currentAuthUser?.fullName || '';
+      document.getElementById('hoConfirmReceiver').value = rec.receiver || (currentUser && currentUser.fullName) || '';
       document.getElementById('hoConfirmStatus').value = '✅ Đã nhận đủ';
       document.getElementById('hoConfirmNote').value = rec.note || '';
       renderHandoverImagePreviews('confirm');
