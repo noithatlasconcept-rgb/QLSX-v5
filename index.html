@@ -654,7 +654,7 @@
             <p class="text-[11px] font-bold uppercase tracking-wide text-amber-800">Cận Hạn</p>
             <div class="flex items-baseline justify-between mt-1.5">
               <p id="kpiNearDueTasks" class="text-2xl font-black text-amber-600">0</p>
-              <span class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">≤ 4 giờ</span>
+              <span class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">≤ 2 giờ</span>
             </div>
           </div>
           <div class="vl-kpi-card px-3.5 py-2.5 relative overflow-hidden">
@@ -729,10 +729,10 @@
       <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold pt-1 border-t border-slate-100">
         <span class="text-slate-500">Chú thích màu:</span>
         <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300">🟢 Xanh lá: Hoàn thành đúng tiến độ</span>
-        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">🟡 Vàng: Cận hạn (Cảnh báo trước 4h)</span>
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300">🟡 Vàng: Cận hạn</span>
         <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300">🔴 Đỏ: Quá hạn</span>
-        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-300">⏸️ Tím: Đang chờ (Máy hư / Máy bận / Sửa bản vẽ)</span>
-        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-rose-600 text-white urgent-badge-blink">🔥 Nhấp nháy: Hàng Gấp (Ưu tiên đầu bảng)</span>
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-300">⏸️ Tím: Đang chờ</span>
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-rose-600 text-white">🔥 Hàng Gấp</span>
       </div>
 
       <!-- Bulk Actions Strip when items are checked -->
@@ -930,7 +930,7 @@
                 <input id="inpStartDate" type="date" onchange="updateLivePreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
               </div>
               <div>
-                <label for="inpDeadline" class="block text-xs font-medium text-rose-700 font-semibold mb-1">Deadline (Ngày &amp; Giờ — Cảnh báo trước 4h)</label>
+                <label for="inpDeadline" class="block text-xs font-medium text-rose-700 font-semibold mb-1">Deadline (Ngày &amp; Giờ — Cảnh báo trước 2h)</label>
                 <div class="flex gap-1.5">
                   <input id="inpDeadline" type="date" onchange="updateLivePreview()" class="flex-1 rounded-lg border border-rose-300 px-2.5 py-2 text-sm font-semibold" />
                   <input id="inpDeadlineTime" type="time" value="17:00" onchange="updateLivePreview()" title="Giờ hạn chót (mặc định 17:00)" class="w-24 rounded-lg border border-rose-300 px-2 py-2 text-sm font-semibold" />
@@ -1201,7 +1201,7 @@
             <select id="filterOverviewAlert" onchange="renderOverviewTable()" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs sm:text-sm bg-white">
               <option value="ALL">Tất cả trạng thái</option>
               <option value="Quá hạn">Quá hạn</option>
-              <option value="Cận hạn (≤ 4h)">Cận hạn (≤ 4 giờ)</option>
+              <option value="Cận hạn (≤ 2h)">Cận hạn (≤ 2 giờ)</option>
               <option value="Đang tiến hành">Đang tiến hành</option>
               <option value="Đang chờ">⏸️ Đang chờ (Máy hư / Sửa BV)</option>
               <option value="Hoàn thành">Hoàn thành</option>
@@ -4201,7 +4201,7 @@
       if (urgent.length) lines.push(`\n🔥 HÀNG GẤP CẦN XỬ LÝ NGAY (${urgent.length}):\n` + urgent.join('\n'));
       if (waiting.length) lines.push(`\n⏸️ ĐANG CHỜ SẢN XUẤT (${waiting.length}):\n` + waiting.join('\n'));
       if (overdue.length) lines.push(`\n🔴 QUÁ HẠN (${overdue.length}):\n` + overdue.join('\n'));
-      if (nearDue.length) lines.push(`\n🟡 CẬN HẠN ≤ 4 GIỜ (${nearDue.length}):\n` + nearDue.join('\n'));
+      if (nearDue.length) lines.push(`\n🟡 CẬN HẠN ≤ 2 GIỜ (${nearDue.length}):\n` + nearDue.join('\n'));
       if (doing.length && (urgent.length + waiting.length + overdue.length + nearDue.length < 6)) {
         lines.push(`\n🔵 ĐANG TIẾN HÀNH (${doing.length}):\n` + doing.slice(0, 6).join('\n'));
       }
@@ -4470,7 +4470,7 @@
         const diff = daysBetween(t.actualDoneDate || refDate, t.deadline);
         daysText = diff !== null && diff >= 0 ? `Hoàn thành đúng tiến độ` : 'Đã hoàn thành';
       } else if (t.deadline) {
-        // So sánh chính xác theo giờ thực tế để cảnh báo trước 4 giờ (≤ 4h)
+        // So sánh chính xác theo giờ thực tế để cảnh báo trước 2 giờ (≤ 2h)
         const now = new Date();
         const todayStr = now.toISOString().slice(0, 10);
         const nowMs = (refDate === todayStr) ? now.getTime() : new Date(refDate + 'T12:00:00').getTime();
@@ -4481,11 +4481,11 @@
           alertStatus = 'Quá hạn';
           const absH = Math.abs(diffHours);
           daysText = absH >= 24 ? `Quá hạn ${Math.floor(absH / 24)} ngày` : `Quá hạn ${Math.ceil(absH)} giờ`;
-        } else if (diffHours <= 4) {
-          alertStatus = 'Cận hạn (≤ 4h)';
+        } else if (diffHours <= 2) {
+          alertStatus = 'Cận hạn (≤ 2h)';
           const hrs = Math.floor(diffHours);
           const mins = Math.round((diffHours - hrs) * 60);
-          daysText = `Còn ${hrs}h ${mins}p (Cảnh báo 4h)`;
+          daysText = `Còn ${hrs}h ${mins}p (Cảnh báo 2h)`;
         } else {
           alertStatus = 'Đang tiến hành';
           daysText = diffHours >= 24 ? `Còn ${Math.ceil(diffHours / 24)} ngày` : `Còn ${Math.floor(diffHours)} giờ`;
@@ -4525,7 +4525,7 @@
       if (status === 'Hoàn thành') return `<span${tip} class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 whitespace-nowrap">🟢 Hoàn thành</span>`;
       if (status === 'Đang chờ') return `<span${tip} class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-900 border border-purple-300 whitespace-nowrap">⏸️ Đang chờ</span>`;
       if (status === 'Quá hạn') return `<span${tip} class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-300 whitespace-nowrap">🔴 Quá hạn</span>`;
-      if (status.startsWith('Cận hạn')) return `<span${tip} class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap">🟡 Cận hạn (≤ 4h)</span>`;
+      if (status.startsWith('Cận hạn')) return `<span${tip} class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300 whitespace-nowrap">🟡 Cận hạn (≤ 2h)</span>`;
       return `<span${tip} class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200 whitespace-nowrap">Đang tiến hành</span>`;
     }
 
@@ -5774,7 +5774,7 @@
 
     function renderCharts() {
       if (typeof Chart === 'undefined') return;
-      const counts = { 'Hoàn thành': 0, 'Đang tiến hành': 0, 'Cận hạn (≤ 4h)': 0, 'Quá hạn': 0, 'Đang chờ': 0 };
+      const counts = { 'Hoàn thành': 0, 'Đang tiến hành': 0, 'Cận hạn (≤ 2h)': 0, 'Quá hạn': 0, 'Đang chờ': 0 };
       const done = [0, 0, 0, 0], doing = [0, 0, 0, 0], todo = [0, 0, 0, 0], skipped = [0, 0, 0, 0];
 
       appState.tasks.forEach(t => {
@@ -5794,9 +5794,9 @@
         charts.c1 = new Chart(ctx1, {
           type: 'doughnut',
           data: {
-            labels: ['Hoàn thành (Xanh)', 'Đang tiến hành', 'Cận hạn ≤ 4h (Vàng)', 'Quá hạn (Đỏ)', 'Đang chờ (Tím)'],
+            labels: ['Hoàn thành (Xanh)', 'Đang tiến hành', 'Cận hạn ≤ 2h (Vàng)', 'Quá hạn (Đỏ)', 'Đang chờ (Tím)'],
             datasets: [{
-              data: [counts['Hoàn thành'], counts['Đang tiến hành'], counts['Cận hạn (≤ 4h)'], counts['Quá hạn'], counts['Đang chờ']],
+              data: [counts['Hoàn thành'], counts['Đang tiến hành'], counts['Cận hạn (≤ 2h)'], counts['Quá hạn'], counts['Đang chờ']],
               backgroundColor: ['#10b981', '#0ea5e9', '#f59e0b', '#f43f5e', '#9333ea'],
               borderWidth: 2
             }]
