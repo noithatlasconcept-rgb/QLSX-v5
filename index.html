@@ -628,19 +628,19 @@
         <!-- Frozen KPI, Sub-Tabs & Filter Wrapper -->
         <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-2.5 space-y-2.5">
 
-        <!-- KPI Summary Strip (Always visible at top of workspace) -->
+        <!-- KPI Summary Strip (Tự động tổng hợp theo đúng bộ phận đang xem; Tổng Hợp chung mới hiện toàn bộ) -->
         <section aria-label="Chỉ số tổng quan đầu công việc" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div class="vl-kpi-card px-3.5 py-2.5 relative overflow-hidden">
             <div class="absolute top-0 left-0 w-full h-1 bg-[#0B3048]"></div>
-            <p class="text-[11px] font-bold uppercase tracking-wide text-[#0B3048]/60">Tổng Đầu Việc</p>
+            <p id="kpiLabelTotal" class="text-[11px] font-bold uppercase tracking-wide text-[#0B3048]/60">Tổng Đầu Việc</p>
             <div class="flex items-baseline justify-between mt-1.5">
               <p id="kpiTotalTasks" class="text-2xl font-black text-[#0B3048]">0</p>
-              <span class="text-[11px] font-semibold text-[#0B3048]/50">hạng mục</span>
+              <span id="kpiSubTotal" class="text-[11px] font-semibold text-[#0B3048]/50">hạng mục</span>
             </div>
           </div>
           <div class="vl-kpi-card px-3.5 py-2.5 relative overflow-hidden">
             <div class="absolute top-0 left-0 w-full h-1 bg-[#B9F12F]"></div>
-            <p class="text-[11px] font-bold uppercase tracking-wide text-emerald-800">Đã Hoàn Thành</p>
+            <p id="kpiLabelDone" class="text-[11px] font-bold uppercase tracking-wide text-emerald-800">Đã Hoàn Thành</p>
             <div class="flex items-baseline justify-between mt-1.5">
               <p id="kpiCompletedTasks" class="text-2xl font-black text-emerald-700">0</p>
               <span id="kpiAvgProgress" class="text-[11px] font-extrabold text-[#0B3048] bg-[#B9F12F] px-2 py-0.5 rounded-full">0% TB</span>
@@ -648,34 +648,34 @@
           </div>
           <div class="vl-kpi-card px-3.5 py-2.5 relative overflow-hidden">
             <div class="absolute top-0 left-0 w-full h-1 bg-sky-600"></div>
-            <p class="text-[11px] font-bold uppercase tracking-wide text-sky-800">Đang Tiến Hành</p>
+            <p id="kpiLabelDoing" class="text-[11px] font-bold uppercase tracking-wide text-sky-800">Đang Tiến Hành</p>
             <div class="flex items-baseline justify-between mt-1.5">
               <p id="kpiInProgressTasks" class="text-2xl font-black text-sky-700">0</p>
-              <span class="text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">Đúng hạn</span>
+              <span id="kpiSubDoing" class="text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">Đúng hạn</span>
             </div>
           </div>
           <div class="vl-kpi-card px-3.5 py-2.5 relative overflow-hidden">
             <div class="absolute top-0 left-0 w-full h-1 bg-amber-500"></div>
-            <p class="text-[11px] font-bold uppercase tracking-wide text-amber-800">Cận Hạn</p>
+            <p id="kpiLabelNear" class="text-[11px] font-bold uppercase tracking-wide text-amber-800">Cận Hạn</p>
             <div class="flex items-baseline justify-between mt-1.5">
               <p id="kpiNearDueTasks" class="text-2xl font-black text-amber-600">0</p>
-              <span class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">≤ 2 giờ</span>
+              <span id="kpiSubNear" class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-full">≤ 2 giờ</span>
             </div>
           </div>
           <div class="vl-kpi-card px-3.5 py-2.5 relative overflow-hidden">
             <div class="absolute top-0 left-0 w-full h-1 bg-rose-600"></div>
-            <p class="text-[11px] font-bold uppercase tracking-wide text-rose-800">Quá Hạn</p>
+            <p id="kpiLabelOverdue" class="text-[11px] font-bold uppercase tracking-wide text-rose-800">Quá Hạn</p>
             <div class="flex items-baseline justify-between mt-1.5">
               <p id="kpiOverdueTasks" class="text-2xl font-black text-rose-600">0</p>
-              <span class="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full">Ưu tiên gấp</span>
+              <span id="kpiSubOverdue" class="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full">Ưu tiên gấp</span>
             </div>
           </div>
           <div class="vl-kpi-card px-3.5 py-2.5 relative overflow-hidden">
             <div class="absolute top-0 left-0 w-full h-1 bg-purple-600"></div>
-            <p class="text-[11px] font-bold uppercase tracking-wide text-purple-800">⏸️ Đang Chờ</p>
+            <p id="kpiLabelWaiting" class="text-[11px] font-bold uppercase tracking-wide text-purple-800">⏸️ Đang Chờ</p>
             <div class="flex items-baseline justify-between mt-1.5">
               <p id="kpiWaitingTasks" class="text-2xl font-black text-purple-700">0</p>
-              <span class="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full">Phôi / Bản vẽ</span>
+              <span id="kpiSubWaiting" class="text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full">Phôi / Bản vẽ</span>
             </div>
           </div>
         </section>
@@ -5848,25 +5848,123 @@
       renderCharts();
     }
 
+    function setTopKpiLabels(cfg) {
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('kpiLabelTotal', cfg.lTotal);
+      setTxt('kpiSubTotal', cfg.sTotal);
+      setTxt('kpiLabelDone', cfg.lDone);
+      setTxt('kpiLabelDoing', cfg.lDoing);
+      setTxt('kpiSubDoing', cfg.sDoing);
+      setTxt('kpiLabelNear', cfg.lNear);
+      setTxt('kpiSubNear', cfg.sNear);
+      setTxt('kpiLabelOverdue', cfg.lOverdue);
+      setTxt('kpiSubOverdue', cfg.sOverdue);
+      setTxt('kpiLabelWaiting', cfg.lWaiting);
+      setTxt('kpiSubWaiting', cfg.sWaiting);
+    }
+
     function renderTopKpi() {
-      let done = 0, doing = 0, near = 0, overdue = 0, waiting = 0, sumPct = 0;
-      appState.tasks.forEach(t => {
-        const m = computeTaskMetrics(t);
-        sumPct += m.prodPct;
-        if (m.alertStatus === 'Hoàn thành') done++;
-        else if (m.alertStatus === 'Đang chờ') waiting++;
-        else if (m.alertStatus === 'Quá hạn') overdue++;
-        else if (m.alertStatus.startsWith('Cận hạn')) near++;
-        else doing++;
-      });
-      document.getElementById('kpiTotalTasks').textContent = appState.tasks.length;
+      const tab = (typeof currentActiveTabId === 'string' && currentActiveTabId) ? currentActiveTabId : 'home';
+      const tasks = Array.isArray(appState.tasks) ? appState.tasks : [];
+      let total = 0, done = 0, doing = 0, near = 0, overdue = 0, waiting = 0, avgLabel = '0% TB';
+
+      if (tab === 'thiet-ke') {
+        // Tổng hợp RIÊNG cho Bộ Phận Thiết Kế
+        setTopKpiLabels({
+          lTotal: 'Tổng Việc Thiết Kế', sTotal: 'hạng mục TK',
+          lDone: 'TK Đã Hoàn Thành',
+          lDoing: 'Đang Thiết Kế', sDoing: 'Đúng hạn',
+          lNear: 'Cận Hạn TK', sNear: '≤ 2 giờ',
+          lOverdue: 'Quá Hạn TK', sOverdue: 'Ưu tiên gấp',
+          lWaiting: '↩️ Chờ / SX Trả Về', sWaiting: 'Bổ sung BV'
+        });
+        total = tasks.length;
+        tasks.forEach(t => {
+          const m = computeTaskMetrics(t);
+          const isDesignDone = (m.designStatus === 'Hoàn thành') || (m.alertStatus === 'Hoàn thành');
+          const isReturnedOrWait = Boolean(t.returnedFromProd) || Boolean(t.designNote && t.designNote.includes('↩️ SX trả về')) || m.waitingActive;
+          if (isDesignDone) done++;
+          else if (isReturnedOrWait) waiting++;
+          else if (m.alertStatus === 'Quá hạn') overdue++;
+          else if (m.alertStatus.startsWith('Cận hạn')) near++;
+          else doing++;
+        });
+        avgLabel = `${total ? Math.round((done / total) * 100) : 0}% TK`;
+      } else if (tab === 'san-xuat') {
+        // Tổng hợp RIÊNG cho Bộ Phận Sản Xuất (chỉ các việc đã chuyển SX)
+        setTopKpiLabels({
+          lTotal: 'Tổng Việc Sản Xuất', sTotal: 'đã chuyển SX',
+          lDone: 'SX Đã Hoàn Thành',
+          lDoing: 'Đang Gia Công', sDoing: 'Đúng hạn',
+          lNear: 'Cận Hạn SX', sNear: '≤ 2 giờ',
+          lOverdue: 'Quá Hạn SX', sOverdue: 'Ưu tiên gấp',
+          lWaiting: '⏸️ SX Đang Chờ', sWaiting: 'Phôi / Máy'
+        });
+        const prodTasks = tasks.filter(t => isTaskSentToProd(t));
+        total = prodTasks.length;
+        let sumPct = 0;
+        prodTasks.forEach(t => {
+          const m = computeTaskMetrics(t);
+          sumPct += m.prodPct;
+          if (m.alertStatus === 'Hoàn thành') done++;
+          else if (m.alertStatus === 'Đang chờ') waiting++;
+          else if (m.alertStatus === 'Quá hạn') overdue++;
+          else if (m.alertStatus.startsWith('Cận hạn')) near++;
+          else doing++;
+        });
+        avgLabel = `${total ? Math.round(sumPct / total) : 0}% SX`;
+      } else if (tab === 'ban-giao') {
+        // Tổng hợp RIÊNG cho Bộ Phận Bàn Giao Hàng Hóa
+        setTopKpiLabels({
+          lTotal: 'Tổng Phiếu Giao Hàng', sTotal: 'phiếu',
+          lDone: 'Tổ Đã Nhận Đủ',
+          lDoing: '🚚 Đang Giao', sDoing: 'Chờ tổ ký',
+          lNear: '📦 Chờ Giao', sNear: 'SX xong 100%',
+          lOverdue: '⚠️ Thiếu / Lỗi', sOverdue: 'Cần xử lý',
+          lWaiting: '🧩 Giao Từng Phần', sWaiting: 'Hiển thị 2 bên'
+        });
+        const handovers = Array.isArray(appState.handovers) ? appState.handovers : [];
+        total = handovers.length;
+        handovers.forEach(h => {
+          if (h.status === '✅ Đã nhận đủ') done++;
+          else if (h.status === '⚠️ Thiếu / Lỗi cần xử lý') overdue++;
+          else if (h.status === '📦 Chờ giao (SX xong)') near++;
+          else doing++;
+          if (typeof isPartialHandoverRecord === 'function' && isPartialHandoverRecord(h)) waiting++;
+        });
+        avgLabel = `${total ? Math.round((done / total) * 100) : 0}% nhận`;
+      } else {
+        // Tổng Hợp Chung (Trang chủ / Tổng hợp & Deadline / Dự án / Máy móc / KPI): thể hiện TOÀN BỘ
+        setTopKpiLabels({
+          lTotal: 'Tổng Đầu Việc', sTotal: 'toàn bộ',
+          lDone: 'Đã Hoàn Thành',
+          lDoing: 'Đang Tiến Hành', sDoing: 'Đúng hạn',
+          lNear: 'Cận Hạn', sNear: '≤ 2 giờ',
+          lOverdue: 'Quá Hạn', sOverdue: 'Ưu tiên gấp',
+          lWaiting: '⏸️ Đang Chờ', sWaiting: 'Phôi / Bản vẽ'
+        });
+        total = tasks.length;
+        let sumPct = 0;
+        tasks.forEach(t => {
+          const m = computeTaskMetrics(t);
+          sumPct += m.prodPct;
+          if (m.alertStatus === 'Hoàn thành') done++;
+          else if (m.alertStatus === 'Đang chờ') waiting++;
+          else if (m.alertStatus === 'Quá hạn') overdue++;
+          else if (m.alertStatus.startsWith('Cận hạn')) near++;
+          else doing++;
+        });
+        avgLabel = `${total ? Math.round(sumPct / total) : 0}% TB`;
+      }
+
+      document.getElementById('kpiTotalTasks').textContent = total;
       document.getElementById('kpiCompletedTasks').textContent = done;
       document.getElementById('kpiInProgressTasks').textContent = doing;
       document.getElementById('kpiNearDueTasks').textContent = near;
       document.getElementById('kpiOverdueTasks').textContent = overdue;
       const kpiW = document.getElementById('kpiWaitingTasks');
       if (kpiW) kpiW.textContent = waiting;
-      document.getElementById('kpiAvgProgress').textContent = `${appState.tasks.length ? Math.round(sumPct / appState.tasks.length) : 0}% TB`;
+      document.getElementById('kpiAvgProgress').textContent = avgLabel;
     }
 
     function buildCompletedToggleRowHtml(colSpan, count, isOpen, sectionKey, labelSuffix = 'đầu công việc đã hoàn thành') {
@@ -6412,7 +6510,8 @@
       if (sc) sc.scrollTop = 0;
       toggleMobileSidebar(false);
 
-      // Render active tab visuals
+      // Render active tab visuals & cập nhật 6 thẻ tổng hợp theo đúng bộ phận đang xem
+      renderTopKpi();
       if (validId === 'home') renderHomeDashboard();
       if (validId === 'kpi') renderKpiTab();
       if (validId === 'may-moc') renderMachineEfficiencyTab();
@@ -10187,6 +10286,9 @@
 
       const sbBadge = document.getElementById('tabHandoverCountBadge');
       if (sbBadge) sbBadge.textContent = String(waitingOrDelivering);
+      if (typeof currentActiveTabId !== 'undefined' && currentActiveTabId === 'ban-giao' && typeof renderTopKpi === 'function') {
+        renderTopKpi();
+      }
 
       const kpiBox = document.getElementById('handoverKpiStrip');
       if (kpiBox) {
