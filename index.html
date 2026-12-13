@@ -8341,10 +8341,7 @@
       }
     }
 
-    if (document.readyState === 'loading') {
-      window.addEventListener('DOMContentLoaded', bootCompactApp);
-    } else {
-      // ==================== v6.1: QUẢN LÝ DỰ ÁN HÀNG LOẠT (MA TRẬN TẦNG × PHÒNG • CHIA LÔ 4–5 CĂN) ====================
+    // ==================== v6.1: QUẢN LÝ DỰ ÁN HÀNG LOẠT (MA TRẬN TẦNG × PHÒNG • CHIA LÔ 4–5 CĂN) ====================
     let currentProjectSubMode = 'single'; // 'single' | 'bulk'
     let activeBulkProjectId = '';
     let activeBulkItemFilter = 'ALL'; // 'ALL' or itemKey (TB, TA, TG...)
@@ -9106,7 +9103,10 @@
       persistBulkProjectToSheet(proj, false);
     }
 
-    bootCompactApp();
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootCompactApp);
+    } else {
+      bootCompactApp();
     }
   </script>
 </body>
