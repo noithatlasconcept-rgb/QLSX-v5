@@ -4796,7 +4796,7 @@
         .withSuccessHandler(function(data) {
           if (data) {
             const delSet = new Set(pendingDeleted);
-            appState.tasks = (Array.isArray(data.tasks) ? data.tasks : []).filter(t => t && !delSet.has(t.code));
+            appState.tasks = mergeServerTasksWithLocalPending(Array.isArray(data.tasks) ? data.tasks : [], delSet);
             if (Array.isArray(data.machineLogs)) appState.machineLogs = data.machineLogs;
             if (data.machineCapacities && typeof data.machineCapacities === 'object') appState.machineCapacities = data.machineCapacities;
             if (data.catalogs) {
@@ -4906,10 +4906,36 @@
       });
     }
 
+    function mergeServerTasksWithLocalPending(serverTasks, pendingDelSet) {
+      const queuedCodes = new Set(sheetSaveQueue.map(it => it && it.taskObj && it.taskObj.code).filter(Boolean));
+      const localPendingMap = new Map();
+      (appState.tasks || []).forEach(lt => {
+        if (!lt || !lt.code || pendingDelSet.has(lt.code)) return;
+        if (lt._localUnsyncedNew || lt._localDirty || queuedCodes.has(lt.code)) {
+          localPendingMap.set(lt.code, lt);
+        }
+      });
+      const merged = [];
+      const seen = new Set();
+      (serverTasks || []).forEach(st => {
+        if (!st || !st.code || pendingDelSet.has(st.code)) return;
+        seen.add(st.code);
+        if (localPendingMap.has(st.code)) {
+          merged.push(localPendingMap.get(st.code));
+        } else {
+          merged.push(st);
+        }
+      });
+      localPendingMap.forEach((lt, code) => {
+        if (!seen.has(code)) merged.push(lt);
+      });
+      return applySavedCustomTaskOrder(merged);
+    }
+
     function applyServerMasterData(data, preserveActiveForm = true) {
       if (!data || !Array.isArray(data.tasks)) return;
       const pendingDel = new Set(getPendingDeletedCodes());
-      const filteredTasks = applySavedCustomTaskOrder(data.tasks.filter(t => t && !pendingDel.has(t.code)));
+      const filteredTasks = mergeServerTasksWithLocalPending(data.tasks, pendingDel);
       const newHash = JSON.stringify(filteredTasks);
 
       // Nếu người dùng đang gõ / kéo thả / mở form -> hoãn cập nhật DOM để không làm gián đoạn!
@@ -5031,6 +5057,11 @@
         if (document.hidden) return;
         if (isProcessingSaveQueue || sheetSaveQueue.length > 0) return;
         if (isUserActivelyTypingOrInModal()) return;
+        const unsynced = (appState.tasks || []).filter(t => t && (t._localUnsyncedNew || t._localDirty));
+        if (unsynced.length > 0) {
+          unsynced.forEach(t => pushTaskToSheet(t, true));
+          return;
+        }
         refreshLiveFromSheet(true);
       }, 35000);
       idleFlushTimer = setInterval(() => {
@@ -5198,7 +5229,7 @@
         designEnd: document.getElementById('inpDesignEnd').value,
         designDesc: document.getElementById('inpDesignDesc').value.trim(),
         designNote: document.getElementById('inpDesignNote').value.trim(),
-        ...buildBomFieldsFromList(formMaterialsDraft),
+        ...buildBomFieldsFromList(getSyncedFormMaterialsDraft()),
         machineAllocations: existingTask && existingTask.machineAllocations ? existingTask.machineAllocations : {},
         prodStaff: document.getElementById('inpProdStaff').value,
         prodMachine: selectedFormMachines.join(', '),
@@ -5233,8 +5264,9 @@
 
     function saveTaskFromForm() {
       const oldCode = document.getElementById('formTaskSelect')?.value || '';
+      markUserEditActivity();
       const formMode = document.getElementById('formDeptMode')?.value || 'all';
-      const reqScope = formMode === 'design' ? 'design' : (formMode === 'prod' ? 'prod' : 'any');
+      const reqScope = formMode === 'thiet-ke' ? 'design' : (formMode === 'san-xuat' ? 'prod' : 'any');
       if (!ensureEditAllowed(reqScope, oldCode || null)) return;
       const draft = readDraftFromForm();
       if (!draft.code) {
@@ -5243,6 +5275,7 @@
           return;
         }
         draft.code = generateProjectTaskCode(draft.customer);
+        draft._localUnsyncedNew = true;
         if (draft.isUrgent) appState.tasks.unshift(draft);
         else appState.tasks.push(draft);
       } else {
@@ -5254,12 +5287,15 @@
         const idx = appState.tasks.findIndex(x => x.code === lookupKey);
         if (idx !== -1) {
           const wasUrgent = Boolean(appState.tasks[idx].isUrgent);
+          draft._localDirty = true;
+          if (appState.tasks[idx]._localUnsyncedNew) draft._localUnsyncedNew = true;
           appState.tasks[idx] = draft;
           if (draft.isUrgent && !wasUrgent) {
             appState.tasks.splice(idx, 1);
             appState.tasks.unshift(draft);
           }
         } else {
+          draft._localUnsyncedNew = true;
           if (draft.isUrgent) appState.tasks.unshift(draft);
           else appState.tasks.push(draft);
         }
@@ -5287,7 +5323,8 @@
       if (!ensureEditAllowed(reqScope, code)) { refreshAllViews(); return; }
       const t = appState.tasks.find(x => x.code === code);
       if (!t) return;
-      t[field] = (field === 'boardQty' || field === 'edgeMeters') ? Math.max(0, Number(val) || 0) : val;
+      t[field] = (field === 'boardQty' || field === 'edgeMeters') ? parseMaterialNumber(val) : val;
+      t._localDirty = true;
       saveState();
       pushTaskToSheet(t, true);
       // Với ô nhập chữ/ghi chú: không vẽ lại toàn bộ bảng để không làm mất con trỏ khi chuyển ô nhập liên tiếp!
@@ -5993,7 +6030,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-[#F2F0E9]/65 hover:bg-[#F2F0E9] border border-[#E6E2D6] transition">
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <button type="button" onclick="openTaskInForm('${escAttr(t.code)}')" class="font-extrabold text-[#0B3048] hover:underline">${escHtml(t.code)}</button>
+                    <button type="button" onclick="openFormForTask('${escAttr(t.code)}', 'all')" class="font-extrabold text-[#0B3048] hover:underline">${escHtml(t.code)}</button>
                     ${isUrgent ? '<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-black">GẤP</span>' : ''}
                     <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${badgeCls}">${escHtml(m.alertStatus)}</span>
                   </div>
@@ -6001,7 +6038,7 @@
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <span class="text-xs font-black text-[#0B3048]">${m.prodPct}%</span>
-                  <button type="button" onclick="openTaskInForm('${escAttr(t.code)}')" class="px-2.5 py-1 rounded-lg bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-[11px] font-bold transition">Mở</button>
+                  <button type="button" onclick="openFormForTask('${escAttr(t.code)}', 'all')" class="px-2.5 py-1 rounded-lg bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-[11px] font-bold transition">Mở</button>
                 </div>
               </div>
             `;
@@ -6364,6 +6401,10 @@
       document.getElementById('modalCode').value = generateProjectTaskCode(cleanPreset);
       document.getElementById('modalTitle').value = '';
       document.getElementById('modalDesc').value = '';
+      const mStartEl = document.getElementById('modalStart');
+      const mDeadEl = document.getElementById('modalDeadline');
+      if (mStartEl && refDate) mStartEl.value = refDate;
+      if (mDeadEl && refDate) mDeadEl.value = refDate;
       const deptSel = document.getElementById('modalTargetDept');
       if (deptSel) deptSel.value = 'thiet-ke';
       newTaskMaterialsDraft = [{ code: '', boardQty: 0, edgeMeters: 0 }];
@@ -6393,6 +6434,8 @@
       const desc = document.getElementById('modalDesc').value.trim();
       const targetDept = document.getElementById('modalTargetDept')?.value || 'thiet-ke';
       const isDirectProd = targetDept === 'san-xuat';
+      markUserEditActivity();
+      newTaskMaterialsDraft = readMaterialsFromContainer('newTaskMaterialsList', newTaskMaterialsDraft);
       const bomFields = buildBomFieldsFromList(newTaskMaterialsDraft);
       const nowLocal = getLocalDateTimeNow();
 
@@ -6486,20 +6529,28 @@
     let loadBalanceChart = null;
     let loadBalanceGroupFilter = 'cut';
 
+    function parseMaterialNumber(val) {
+      if (val === null || val === undefined || val === '') return 0;
+      if (typeof val === 'number') return Number.isFinite(val) && val > 0 ? Math.round(val * 100) / 100 : 0;
+      const norm = String(val).trim().replace(/\s+/g, '').replace(',', '.');
+      const n = Number(norm);
+      return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+    }
+
     function getTaskMaterials(t) {
       if (!t) return [];
       if (Array.isArray(t.materials) && t.materials.length > 0) {
         return t.materials
           .map(x => ({
             code: String((x && x.code) || '').trim(),
-            boardQty: Math.max(0, Number(x && x.boardQty) || 0),
-            edgeMeters: Math.max(0, Number(x && x.edgeMeters) || 0)
+            boardQty: parseMaterialNumber(x && x.boardQty),
+            edgeMeters: parseMaterialNumber(x && x.edgeMeters)
           }))
           .filter(x => x.code || x.boardQty > 0 || x.edgeMeters > 0);
       }
       const c = String(t.materialCode || '').trim();
-      const b = Math.max(0, Number(t.boardQty) || 0);
-      const e = Math.max(0, Number(t.edgeMeters) || 0);
+      const b = parseMaterialNumber(t.boardQty);
+      const e = parseMaterialNumber(t.edgeMeters);
       return (c || b > 0 || e > 0) ? [{ code: c, boardQty: b, edgeMeters: e }] : [];
     }
 
@@ -6507,8 +6558,8 @@
       const clean = (Array.isArray(list) ? list : [])
         .map(x => ({
           code: String((x && x.code) || '').trim(),
-          boardQty: Math.max(0, Number(x && x.boardQty) || 0),
-          edgeMeters: Math.max(0, Number(x && x.edgeMeters) || 0)
+          boardQty: parseMaterialNumber(x && x.boardQty),
+          edgeMeters: parseMaterialNumber(x && x.edgeMeters)
         }))
         .filter(x => x.code || x.boardQty > 0 || x.edgeMeters > 0);
       const totalBoards = Math.round(clean.reduce((s, x) => s + x.boardQty, 0) * 100) / 100;
@@ -6549,23 +6600,60 @@
     }
 
     function buildMaterialRowHtml(row, idx, totalLen, onChangeFn, onRemoveFn) {
-      const rolls = ((Number(row.edgeMeters) || 0) / 100).toFixed(2);
-      return `<div class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+      const bQty = parseMaterialNumber(row.boardQty);
+      const eMd = parseMaterialNumber(row.edgeMeters);
+      const rolls = (eMd / 100).toFixed(2);
+      return `<div data-mat-row="${idx}" class="grid grid-cols-12 gap-1.5 items-center bg-slate-50 border border-slate-200 rounded-lg p-1.5">
         <div class="col-span-5">
-          <input type="text" value="${escHtml(row.code || '')}" placeholder="Mã vật liệu ${idx + 1} (VD: MS 388 EV)" oninput="${onChangeFn}(${idx}, 'code', this.value)" class="w-full rounded border border-indigo-300 bg-white px-2 py-1 text-xs font-semibold text-slate-900" />
+          <input type="text" data-mat-idx="${idx}" data-mat-field="code" value="${escAttr(row.code || '')}" placeholder="Mã vật liệu ${idx + 1} (VD: MS 388 EV)" oninput="${onChangeFn}(${idx}, 'code', this.value, this)" onchange="${onChangeFn}(${idx}, 'code', this.value, this)" class="w-full rounded border border-indigo-300 bg-white px-2 py-1 text-xs font-semibold text-slate-900" />
         </div>
         <div class="col-span-3 flex items-center gap-1">
-          <input type="number" min="0" step="1" value="${Number(row.boardQty) > 0 ? row.boardQty : ''}" placeholder="SL tấm" oninput="${onChangeFn}(${idx}, 'boardQty', this.value)" class="w-full rounded border border-sky-300 bg-white px-2 py-1 text-xs font-bold text-right" />
+          <input type="number" min="0" step="any" data-mat-idx="${idx}" data-mat-field="boardQty" value="${bQty > 0 ? bQty : ''}" placeholder="SL tấm" oninput="${onChangeFn}(${idx}, 'boardQty', this.value, this)" onchange="${onChangeFn}(${idx}, 'boardQty', this.value, this)" class="w-full rounded border border-sky-300 bg-white px-2 py-1 text-xs font-bold text-right" />
           <span class="text-[10px] text-slate-500 whitespace-nowrap">tấm</span>
         </div>
         <div class="col-span-3 flex items-center gap-1">
-          <input type="number" min="0" step="1" value="${Number(row.edgeMeters) > 0 ? row.edgeMeters : ''}" placeholder="Nẹp md" oninput="${onChangeFn}(${idx}, 'edgeMeters', this.value)" class="w-full rounded border border-amber-300 bg-amber-50/40 px-2 py-1 text-xs font-bold text-right" />
-          <span class="text-[10px] font-bold text-amber-800 whitespace-nowrap" title="1 cuộn = 100 md">${rolls}c</span>
+          <input type="number" min="0" step="any" data-mat-idx="${idx}" data-mat-field="edgeMeters" value="${eMd > 0 ? eMd : ''}" placeholder="Nẹp md" oninput="${onChangeFn}(${idx}, 'edgeMeters', this.value, this)" onchange="${onChangeFn}(${idx}, 'edgeMeters', this.value, this)" class="w-full rounded border border-amber-300 bg-amber-50/40 px-2 py-1 text-xs font-bold text-right" />
+          <span data-mat-roll="${idx}" class="text-[10px] font-bold text-amber-800 whitespace-nowrap" title="1 cuộn = 100 md">${rolls}c</span>
         </div>
         <div class="col-span-1 text-right">
           ${totalLen > 1 ? `<button type="button" onclick="${onRemoveFn}(${idx})" title="Xóa dòng vật liệu này" class="px-1.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs">✕</button>` : `<span class="text-[10px] text-slate-400">#1</span>`}
         </div>
       </div>`;
+    }
+
+    function readMaterialsFromContainer(containerId, fallbackList) {
+      const box = document.getElementById(containerId);
+      if (!box) return Array.isArray(fallbackList) ? fallbackList : [];
+      const rowEls = box.querySelectorAll('[data-mat-row]');
+      if (!rowEls.length) return Array.isArray(fallbackList) ? fallbackList : [];
+      return Array.from(rowEls).map(rowEl => ({
+        code: String(rowEl.querySelector('[data-mat-field="code"]')?.value || '').trim(),
+        boardQty: parseMaterialNumber(rowEl.querySelector('[data-mat-field="boardQty"]')?.value),
+        edgeMeters: parseMaterialNumber(rowEl.querySelector('[data-mat-field="edgeMeters"]')?.value)
+      }));
+    }
+
+    function getSyncedFormMaterialsDraft() {
+      const mode = document.getElementById('formDeptMode')?.value || 'all';
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.closest && activeEl.closest('#prodMaterialsList')) {
+        formMaterialsDraft = readMaterialsFromContainer('prodMaterialsList', formMaterialsDraft);
+      } else if (activeEl && activeEl.closest && activeEl.closest('#designMaterialsList')) {
+        formMaterialsDraft = readMaterialsFromContainer('designMaterialsList', formMaterialsDraft);
+      } else if (mode === 'san-xuat') {
+        formMaterialsDraft = readMaterialsFromContainer('prodMaterialsList', formMaterialsDraft);
+      } else {
+        formMaterialsDraft = readMaterialsFromContainer('designMaterialsList', formMaterialsDraft);
+      }
+      return formMaterialsDraft;
+    }
+
+    function updateInlineRollLabel(containerIds, idx, edgeVal) {
+      const rollsTxt = (parseMaterialNumber(edgeVal) / 100).toFixed(2) + 'c';
+      containerIds.forEach(cid => {
+        const el = document.querySelector(`#${cid} [data-mat-roll="${idx}"]`);
+        if (el) el.textContent = rollsTxt;
+      });
     }
 
     function updateBomRollPreview() {
@@ -6593,21 +6681,33 @@
     }
 
     function addFormMaterialRow() {
+      markUserEditActivity();
+      getSyncedFormMaterialsDraft();
       formMaterialsDraft.push({ code: '', boardQty: 0, edgeMeters: 0 });
       renderFormMaterialsEditors();
     }
 
     function removeFormMaterialRow(idx) {
+      markUserEditActivity();
+      getSyncedFormMaterialsDraft();
       if (formMaterialsDraft.length <= 1) return;
       formMaterialsDraft.splice(idx, 1);
       renderFormMaterialsEditors();
     }
 
-    function updateFormMaterialField(idx, field, val) {
+    function updateFormMaterialField(idx, field, val, sourceEl) {
+      markUserEditActivity();
       if (!formMaterialsDraft[idx]) return;
       if (field === 'code') formMaterialsDraft[idx].code = String(val || '');
-      else formMaterialsDraft[idx][field] = Math.max(0, Number(val) || 0);
-      // Đồng bộ giá trị sang bảng còn lại mà không làm mất focus input đang gõ
+      else formMaterialsDraft[idx][field] = parseMaterialNumber(val);
+      // Đồng bộ giá trị sang bảng gương còn lại (Thiết Kế <-> Sản Xuất) mà không làm mất focus ô đang gõ
+      ['designMaterialsList', 'prodMaterialsList'].forEach(cid => {
+        const mirror = document.querySelector(`#${cid} [data-mat-idx="${idx}"][data-mat-field="${field}"]`);
+        if (mirror && mirror !== sourceEl && mirror !== document.activeElement) {
+          mirror.value = val;
+        }
+      });
+      if (field === 'edgeMeters') updateInlineRollLabel(['designMaterialsList', 'prodMaterialsList'], idx, val);
       updateBomRollPreview();
     }
 
@@ -6625,20 +6725,26 @@
     }
 
     function addNewTaskMaterialRow() {
+      markUserEditActivity();
+      newTaskMaterialsDraft = readMaterialsFromContainer('newTaskMaterialsList', newTaskMaterialsDraft);
       newTaskMaterialsDraft.push({ code: '', boardQty: 0, edgeMeters: 0 });
       renderNewTaskMaterialsList();
     }
 
     function removeNewTaskMaterialRow(idx) {
+      markUserEditActivity();
+      newTaskMaterialsDraft = readMaterialsFromContainer('newTaskMaterialsList', newTaskMaterialsDraft);
       if (newTaskMaterialsDraft.length <= 1) return;
       newTaskMaterialsDraft.splice(idx, 1);
       renderNewTaskMaterialsList();
     }
 
     function updateNewTaskMaterialField(idx, field, val) {
+      markUserEditActivity();
       if (!newTaskMaterialsDraft[idx]) return;
       if (field === 'code') newTaskMaterialsDraft[idx].code = String(val || '');
-      else newTaskMaterialsDraft[idx][field] = Math.max(0, Number(val) || 0);
+      else newTaskMaterialsDraft[idx][field] = parseMaterialNumber(val);
+      if (field === 'edgeMeters') updateInlineRollLabel(['newTaskMaterialsList'], idx, val);
       const bom = buildBomFieldsFromList(newTaskMaterialsDraft);
       const sumEl = document.getElementById('newTaskMaterialsSummary');
       if (sumEl) sumEl.textContent = `📐 ${bom.boardQty} tấm • 🎞️ ${bom.edgeMeters} md = ${(bom.edgeMeters / 100).toFixed(2)} cuộn chỉ (1 cuộn = 100 md)`;
@@ -6678,33 +6784,42 @@
     }
 
     function addModalTaskMaterialRow() {
+      markUserEditActivity();
+      modalTaskMaterialsDraft = readMaterialsFromContainer('modalTaskMaterialsList', modalTaskMaterialsDraft);
       modalTaskMaterialsDraft.push({ code: '', boardQty: 0, edgeMeters: 0 });
       renderModalTaskMaterialsList();
     }
 
     function removeModalTaskMaterialRow(idx) {
+      markUserEditActivity();
+      modalTaskMaterialsDraft = readMaterialsFromContainer('modalTaskMaterialsList', modalTaskMaterialsDraft);
       if (modalTaskMaterialsDraft.length <= 1) return;
       modalTaskMaterialsDraft.splice(idx, 1);
       renderModalTaskMaterialsList();
     }
 
     function updateModalTaskMaterialField(idx, field, val) {
+      markUserEditActivity();
       if (!modalTaskMaterialsDraft[idx]) return;
       if (field === 'code') modalTaskMaterialsDraft[idx].code = String(val || '');
-      else modalTaskMaterialsDraft[idx][field] = Math.max(0, Number(val) || 0);
+      else modalTaskMaterialsDraft[idx][field] = parseMaterialNumber(val);
+      if (field === 'edgeMeters') updateInlineRollLabel(['modalTaskMaterialsList'], idx, val);
       const bom = buildBomFieldsFromList(modalTaskMaterialsDraft);
       const sumEl = document.getElementById('modalTaskMaterialsSummary');
       if (sumEl) sumEl.textContent = `Tổng ${bom.materials.length} loại VT: 📐 ${bom.boardQty} tấm • 🎞️ ${bom.edgeMeters} md = ${(bom.edgeMeters / 100).toFixed(2)} cuộn chỉ (1 cuộn = 100 md)`;
     }
 
     function saveTaskMaterialsModal() {
+      markUserEditActivity();
       const t = appState.tasks.find(x => x.code === modalTaskMaterialsCode);
       if (!t) return;
+      modalTaskMaterialsDraft = readMaterialsFromContainer('modalTaskMaterialsList', modalTaskMaterialsDraft);
       const bom = buildBomFieldsFromList(modalTaskMaterialsDraft);
       t.materials = bom.materials;
       t.materialCode = bom.materialCode;
       t.boardQty = bom.boardQty;
       t.edgeMeters = bom.edgeMeters;
+      t._localDirty = true;
       saveState();
       closeTaskMaterialsModal();
       refreshAllViews();
