@@ -1,9 +1,9 @@
-# Quản Lý Tiến Độ Sản Xuất Nội Thất (Phiên Bản Rút Gọn v5.8 — GitHub Pages)
+# Quản Lý Tiến Độ Sản Xuất Nội Thất (Phiên Bản Rút Gọn v6.0 — GitHub Pages)
 
 ## Cách đưa lên GitHub Pages và kết nối trực tiếp Google Sheet (3 bước)
 
-1. **Cập nhật Apps Script (`Mã.gs` v5.8) làm API Backend:**
-   - Mở Google Sheet → **Tiện ích mở rộng → Apps Script**, dán tệp `quan_ly_sx_rut_gon_apps_script.js` (v5.8) vào `Mã.gs`.
+1. **Cập nhật Apps Script (`Mã.gs` v6.0) làm API Backend:**
+   - Mở Google Sheet → **Tiện ích mở rộng → Apps Script**, dán tệp `quan_ly_sx_rut_gon_apps_script.js` (v6.0) vào `Mã.gs`.
    - Chọn **Triển khai → Quản lý triển khai → Phiên bản mới**, đặt quyền truy cập **Bất kỳ ai (Anyone)** → bấm **Triển khai** và sao chép đường link Web App (kết thúc bằng `/exec`).
 
 2. **Tải bộ web lên GitHub:**
