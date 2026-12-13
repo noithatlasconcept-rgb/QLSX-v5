@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tiến Độ SX Nội Thất</title>
+  <title>Quản lý sản xuất Việt Long</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -106,10 +106,173 @@
     }
   
     html, body { overflow-x: hidden; max-width: 100vw; }
+    body.auth-locked { overflow: hidden !important; height: 100vh; }
   </style>
   <script src="config.js" onerror="window.__QLSX_CONFIG__=window.__QLSX_CONFIG__||{}"></script>
 </head>
-<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 auth-locked">
+
+  <!-- Full-Screen Login Gate (v5.8) -->
+  <div id="authLoginScreen" class="fixed inset-0 z-[60] bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/80 overflow-hidden my-auto">
+      <!-- Brand Header -->
+      <div class="bg-slate-900 text-white px-6 py-5 text-center border-b border-slate-800">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-xl bg-white p-1.5 shadow-md flex items-center justify-center overflow-hidden">
+          <img id="authBrandLogoImg" alt="Việt Long" class="w-full h-full object-contain hidden" />
+          <span id="authBrandLogoFallback" class="text-2xl font-black text-teal-700">VL</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Quản lý sản xuất Việt Long</h1>
+        <p class="text-xs text-slate-300 mt-1">Đăng nhập tài khoản để truy cập hệ thống tiến độ xưởng</p>
+      </div>
+
+      <!-- Quick User Datalist -->
+      <datalist id="loginScreenUserDatalist"></datalist>
+
+      <!-- VIEW 1: ĐĂNG NHẬP -->
+      <div id="authViewLogin" class="p-6 space-y-4">
+        <div>
+          <label for="loginScreenUsername" class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">User name (Tên đăng nhập)</label>
+          <input id="loginScreenUsername" type="text" list="loginScreenUserDatalist" autocomplete="username" onkeydown="if(event.key==='Enter') document.getElementById('loginScreenPassword')?.focus()" placeholder="Nhập tên đăng nhập (vd: admin, liem, tuong...)" class="w-full rounded-xl border border-slate-300 focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 px-3.5 py-2.5 text-sm font-semibold text-slate-800 outline-none transition" />
+        </div>
+
+        <div>
+          <label for="loginScreenPassword" class="block text-xs font-bold text-slate-700 mb-1.5 uppercase tracking-wide">Password (Mật khẩu)</label>
+          <div class="flex gap-2">
+            <input id="loginScreenPassword" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter') submitLoginScreen()" placeholder="Nhập mật khẩu..." class="flex-1 min-w-0 rounded-xl border border-slate-300 focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20 px-3.5 py-2.5 text-sm font-semibold text-slate-800 outline-none transition" />
+            <button type="button" onclick="togglePassVisibility('loginScreenPassword')" class="px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-600 text-sm transition" title="Hiện / Ẩn mật khẩu">👁️</button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <label class="inline-flex items-center gap-2 text-slate-600 cursor-pointer select-none">
+            <input id="loginRememberMe" type="checkbox" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
+            <span>Ghi nhớ trên máy này</span>
+          </label>
+          <button type="button" onclick="switchAuthScreenView('forgot')" class="font-semibold text-teal-700 hover:text-teal-800 hover:underline">Quên mật khẩu?</button>
+        </div>
+
+        <div id="loginScreenError" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"></div>
+
+        <button id="btnLoginScreenSubmit" type="button" onclick="submitLoginScreen()" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-extrabold text-sm shadow-sm transition">
+          Đăng nhập
+        </button>
+
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-xs">
+          <button type="button" onclick="switchAuthScreenView('change')" class="font-semibold text-indigo-700 hover:text-indigo-800 hover:underline">🔑 Đổi mật khẩu</button>
+          <button type="button" onclick="switchAuthScreenView('forgot')" class="font-semibold text-slate-600 hover:text-slate-800 hover:underline">❓ Quên mật khẩu</button>
+        </div>
+      </div>
+
+      <!-- VIEW 2: ĐỔI MẬT KHẨU -->
+      <div id="authViewChange" class="p-6 space-y-3.5 hidden">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-slate-800">🔑 Đổi mật khẩu tài khoản</h2>
+          <button type="button" onclick="switchAuthScreenView('login')" class="text-xs font-semibold text-teal-700 hover:underline">← Đăng nhập</button>
+        </div>
+
+        <div>
+          <label for="chgScreenUsername" class="block text-xs font-bold text-slate-700 mb-1">User name (Tên đăng nhập)</label>
+          <input id="chgScreenUsername" type="text" list="loginScreenUserDatalist" placeholder="Nhập tên đăng nhập..." class="w-full rounded-xl border border-slate-300 focus:border-indigo-500 px-3 py-2 text-sm font-semibold text-slate-800 outline-none" />
+        </div>
+
+        <div>
+          <label for="chgScreenCurPass" class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu hiện tại</label>
+          <div class="flex gap-2">
+            <input id="chgScreenCurPass" type="password" placeholder="Nhập mật khẩu đang dùng..." class="flex-1 min-w-0 rounded-xl border border-slate-300 focus:border-indigo-500 px-3 py-2 text-sm outline-none" />
+            <button type="button" onclick="togglePassVisibility('chgScreenCurPass')" class="px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-600 text-sm">👁️</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="chgScreenNewPass" class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu mới</label>
+          <div class="flex gap-2">
+            <input id="chgScreenNewPass" type="password" placeholder="Ít nhất 3 ký tự..." class="flex-1 min-w-0 rounded-xl border border-indigo-300 focus:border-indigo-500 px-3 py-2 text-sm font-semibold outline-none" />
+            <button type="button" onclick="togglePassVisibility('chgScreenNewPass')" class="px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-600 text-sm">👁️</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="chgScreenConfirmPass" class="block text-xs font-bold text-slate-700 mb-1">Xác nhận mật khẩu mới</label>
+          <div class="flex gap-2">
+            <input id="chgScreenConfirmPass" type="password" onkeydown="if(event.key==='Enter') submitChangePasswordFromScreen()" placeholder="Nhập lại mật khẩu mới..." class="flex-1 min-w-0 rounded-xl border border-indigo-300 focus:border-indigo-500 px-3 py-2 text-sm outline-none" />
+            <button type="button" onclick="togglePassVisibility('chgScreenConfirmPass')" class="px-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-600 text-sm">👁️</button>
+          </div>
+        </div>
+
+        <div id="chgScreenMsg" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold"></div>
+
+        <button id="btnChgScreenSubmit" type="button" onclick="submitChangePasswordFromScreen()" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-sm transition">
+          Lưu mật khẩu mới
+        </button>
+      </div>
+
+      <!-- VIEW 3: QUÊN MẬT KHẨU -->
+      <div id="authViewForgot" class="p-6 space-y-3.5 hidden">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-extrabold text-slate-800">❓ Quên mật khẩu</h2>
+          <button type="button" onclick="switchAuthScreenView('login')" class="text-xs font-semibold text-teal-700 hover:underline">← Đăng nhập</button>
+        </div>
+
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Nhập tên đăng nhập để gửi yêu cầu cấp lại mật khẩu tới Quản trị viên (tự động báo qua Zalo nếu đã kết nối).
+        </p>
+
+        <div>
+          <label for="forgotScreenUsername" class="block text-xs font-bold text-slate-700 mb-1">User name cần khôi phục</label>
+          <input id="forgotScreenUsername" type="text" list="loginScreenUserDatalist" placeholder="Nhập tên đăng nhập (vd: liem, tuong...)" class="w-full rounded-xl border border-slate-300 focus:border-teal-600 px-3 py-2 text-sm font-semibold text-slate-800 outline-none" />
+        </div>
+
+        <div>
+          <label for="forgotScreenNote" class="block text-xs font-bold text-slate-700 mb-1">Ghi chú / SĐT liên hệ (tùy chọn)</label>
+          <input id="forgotScreenNote" type="text" onkeydown="if(event.key==='Enter') submitForgotPasswordRequest()" placeholder="Vd: Máy tổ CNC 1 cần vào gấp..." class="w-full rounded-xl border border-slate-300 focus:border-teal-600 px-3 py-2 text-sm outline-none" />
+        </div>
+
+        <button id="btnForgotScreenRequest" type="button" onclick="submitForgotPasswordRequest()" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm shadow-sm transition">
+          📩 Gửi yêu cầu cấp lại mật khẩu
+        </button>
+
+        <!-- Admin direct reset collapsible -->
+        <details class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <summary class="text-xs font-bold text-slate-700 cursor-pointer select-none">🛡️ Quản trị viên đặt lại mật khẩu trực tiếp tại máy</summary>
+          <div class="mt-3 space-y-2.5">
+            <div>
+              <label for="forgotAdminUser" class="block text-[11px] font-semibold text-slate-600 mb-1">Tài khoản Quản trị</label>
+              <input id="forgotAdminUser" type="text" value="admin" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold" />
+            </div>
+            <div>
+              <label for="forgotAdminPass" class="block text-[11px] font-semibold text-slate-600 mb-1">Mật khẩu Quản trị</label>
+              <div class="flex gap-1.5">
+                <input id="forgotAdminPass" type="password" placeholder="Nhập MK Quản trị..." class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs" />
+                <button type="button" onclick="togglePassVisibility('forgotAdminPass')" class="px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs">👁️</button>
+              </div>
+            </div>
+            <div>
+              <label for="forgotNewPassByAdmin" class="block text-[11px] font-semibold text-slate-600 mb-1">Mật khẩu mới cấp lại (≥ 3 ký tự)</label>
+              <div class="flex gap-1.5">
+                <input id="forgotNewPassByAdmin" type="password" onkeydown="if(event.key==='Enter') submitAdminResetPasswordFromScreen()" placeholder="Nhập mật khẩu mới..." class="flex-1 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold" />
+                <button type="button" onclick="togglePassVisibility('forgotNewPassByAdmin')" class="px-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs">👁️</button>
+              </div>
+            </div>
+            <button id="btnForgotAdminReset" type="button" onclick="submitAdminResetPasswordFromScreen()" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs transition">
+              Đặt lại mật khẩu ngay
+            </button>
+          </div>
+        </details>
+
+        <div id="forgotScreenMsg" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold"></div>
+
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Lưu ý: Nếu tài khoản <b>admin</b> quên mật khẩu, mở Google Sheet → menu <b>🏭 Quản Lý SX (Rút Gọn)</b> → <b>🛡️ Đặt Lại MK Quản Trị (admin / 1234)</b>.
+        </p>
+      </div>
+
+      <!-- Footer Connection Status -->
+      <div class="bg-slate-50 border-t border-slate-200 px-6 py-3 flex items-center justify-between gap-2 text-[11px] text-slate-600">
+        <span id="authScreenConnStatus" class="truncate">🔄 Đang kiểm tra kết nối...</span>
+        <button type="button" onclick="openApiConfigModal()" class="shrink-0 font-bold text-teal-700 hover:text-teal-800 hover:underline">🌐 Kết nối API</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Top Header -->
   <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-sm">
@@ -1188,7 +1351,7 @@
   </div>
 
   <!-- Modal Cấu Hình Kết Nối API Google Sheet Cho Bản Web GitHub Pages (v5.7) -->
-  <div id="modalApiConfig" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="modalApiConfig" class="fixed inset-0 z-[70] hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl border border-amber-300 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
@@ -2311,6 +2474,17 @@
           editPermissionEnabled = true;
           isUsingDefaultPassword = !!currentUser.isDefaultPass;
         }
+      } else {
+        const savedRemember = localStorage.getItem('compact_remember_user_v58');
+        if (savedRemember) {
+          const parsedRem = JSON.parse(savedRemember);
+          if (parsedRem && parsedRem.user && parsedRem.user.username) {
+            currentUser = parsedRem.user;
+            currentSessionPass = parsedRem.pass || '';
+            editPermissionEnabled = true;
+            isUsingDefaultPassword = !!currentUser.isDefaultPass;
+          }
+        }
       }
     } catch (e) {}
 
@@ -2401,6 +2575,278 @@
       }).join('');
       if (prevVal && Array.from(sel.options).some(o => o.value === prevVal)) {
         sel.value = prevVal;
+      }
+      const dl = document.getElementById('loginScreenUserDatalist');
+      if (dl) {
+        dl.innerHTML = (usersList || []).map(u => `<option value="${escAttr(u.username)}">${escAttr(u.fullName)}</option>`).join('');
+      }
+    }
+
+    // ---------- CỔNG ĐĂNG NHẬP TOÀN MÀN HÌNH (v5.8) ----------
+    const REMEMBER_USER_KEY_V58 = 'compact_remember_user_v58';
+
+    function syncAuthScreenBrandAndStatus() {
+      const headerImg = document.querySelector('header img');
+      const authImg = document.getElementById('authBrandLogoImg');
+      const authFallback = document.getElementById('authBrandLogoFallback');
+      if (headerImg && headerImg.src && authImg) {
+        authImg.src = headerImg.src;
+        authImg.classList.remove('hidden');
+        if (authFallback) authFallback.classList.add('hidden');
+      }
+      const st = document.getElementById('authScreenConnStatus');
+      if (st) {
+        const isNative = typeof google !== 'undefined' && google.script && google.script.run && !google.script.run.__isExternalProxy;
+        const apiUrl = (typeof getConfiguredApiUrl === 'function') ? getConfiguredApiUrl() : '';
+        if (isNative) st.textContent = '🟢 Google Sheet Live (Apps Script)';
+        else if (apiUrl) st.textContent = '🟢 Đã kết nối Google Sheet API';
+        else st.textContent = '🟡 Chế độ nội bộ (chưa gắn link API)';
+      }
+    }
+
+    function showAuthLoginScreen(viewName = 'login') {
+      const scr = document.getElementById('authLoginScreen');
+      if (!scr) return;
+      syncAuthScreenBrandAndStatus();
+      loadPublicLoginUsers();
+      switchAuthScreenView(viewName);
+      scr.classList.remove('hidden');
+      document.body.classList.add('auth-locked');
+      setTimeout(() => {
+        if (viewName === 'login') document.getElementById('loginScreenUsername')?.focus();
+      }, 60);
+    }
+
+    function hideAuthLoginScreen() {
+      const scr = document.getElementById('authLoginScreen');
+      if (scr) scr.classList.add('hidden');
+      document.body.classList.remove('auth-locked');
+    }
+
+    function switchAuthScreenView(viewName) {
+      const views = {
+        login: document.getElementById('authViewLogin'),
+        change: document.getElementById('authViewChange'),
+        forgot: document.getElementById('authViewForgot')
+      };
+      Object.keys(views).forEach(k => {
+        if (views[k]) views[k].classList.toggle('hidden', k !== viewName);
+      });
+      const typedUser = (document.getElementById('loginScreenUsername')?.value || (currentUser && currentUser.username) || '').trim();
+      if (viewName === 'change') {
+        const uEl = document.getElementById('chgScreenUsername');
+        if (uEl && !uEl.value && typedUser) uEl.value = typedUser;
+        ['chgScreenCurPass', 'chgScreenNewPass', 'chgScreenConfirmPass'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) { el.value = ''; el.type = 'password'; }
+        });
+        const msg = document.getElementById('chgScreenMsg');
+        if (msg) { msg.textContent = ''; msg.classList.add('hidden'); }
+      } else if (viewName === 'forgot') {
+        const fEl = document.getElementById('forgotScreenUsername');
+        if (fEl && !fEl.value && typedUser) fEl.value = typedUser;
+        const msg = document.getElementById('forgotScreenMsg');
+        if (msg) { msg.textContent = ''; msg.classList.add('hidden'); }
+      } else {
+        const err = document.getElementById('loginScreenError');
+        if (err) { err.textContent = ''; err.classList.add('hidden'); }
+      }
+    }
+
+    function setAuthBoxMessage(elId, msg, isSuccess) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isSuccess
+        ? 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200'
+        : 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+      el.classList.remove('hidden');
+    }
+
+    function submitLoginScreen() {
+      const uInp = document.getElementById('loginScreenUsername');
+      const pInp = document.getElementById('loginScreenPassword');
+      const remCb = document.getElementById('loginRememberMe');
+      const btn = document.getElementById('btnLoginScreenSubmit');
+      const username = (uInp?.value || '').trim();
+      const pass = (pInp?.value || '');
+
+      if (!username) {
+        setAuthBoxMessage('loginScreenError', 'Vui lòng nhập User name (Tên đăng nhập)!', false);
+        uInp?.focus();
+        return;
+      }
+      if (!pass) {
+        setAuthBoxMessage('loginScreenError', 'Vui lòng nhập Password (Mật khẩu)!', false);
+        pInp?.focus();
+        return;
+      }
+
+      const onAuthDone = (res) => {
+        if (btn) { btn.disabled = false; btn.textContent = 'Đăng nhập'; }
+        if (res && res.ok && res.user) {
+          currentUser = res.user;
+          currentSessionPass = pass;
+          editPermissionEnabled = true;
+          isUsingDefaultPassword = !!res.user.isDefaultPass;
+          const sessData = JSON.stringify({ user: currentUser, pass: currentSessionPass });
+          try { sessionStorage.setItem(SESSION_USER_KEY_V48, sessData); } catch (e) {}
+          try {
+            if (remCb && remCb.checked) localStorage.setItem(REMEMBER_USER_KEY_V58, sessData);
+            else localStorage.removeItem(REMEMBER_USER_KEY_V58);
+          } catch (e) {}
+          if (pInp) pInp.value = '';
+          hideAuthLoginScreen();
+          updateEditPermissionUI();
+          refreshAllViews();
+          const roleLbl = getRoleShortLabel(currentUser.role, currentUser.perms);
+          showToast(`🔓 Xin chào ${currentUser.fullName}! Quyền truy cập: ${roleLbl}.`);
+        } else {
+          setAuthBoxMessage('loginScreenError', '❌ ' + ((res && res.message) || 'Tên đăng nhập hoặc mật khẩu không đúng!'), false);
+          if (pInp) { pInp.focus(); pInp.select(); }
+        }
+      };
+
+      if (isInsideGoogleAppsScript()) {
+        if (btn) { btn.disabled = true; btn.textContent = 'Đang xác thực...'; }
+        window.google.script.run
+          .withSuccessHandler(onAuthDone)
+          .withFailureHandler(e => {
+            if (btn) { btn.disabled = false; btn.textContent = 'Đăng nhập'; }
+            setAuthBoxMessage('loginScreenError', 'Lỗi kết nối xác thực: ' + (e && e.message ? e.message : e), false);
+          })
+          .authenticateUser(username, pass);
+      } else {
+        const users = loadLocalUsersV48();
+        const key = username.toLowerCase();
+        const found = users.find(u => u.username.toLowerCase() === key || u.fullName.toLowerCase() === key);
+        if (!found) return onAuthDone({ ok: false, message: 'Không tìm thấy tài khoản "' + username + '"!' });
+        if (!found.active) return onAuthDone({ ok: false, message: `Tài khoản "${found.fullName}" đang bị tạm khóa!` });
+        if (pass !== found.password) return onAuthDone({ ok: false, message: `Mật khẩu không đúng cho "${found.fullName}"!` });
+        onAuthDone({
+          ok: true,
+          user: {
+            username: found.username,
+            fullName: found.fullName,
+            role: found.role,
+            active: found.active,
+            perms: found.perms,
+            isDefaultPass: found.password === DEFAULT_LOCAL_PASS
+          }
+        });
+      }
+    }
+
+    function submitChangePasswordFromScreen() {
+      const username = (document.getElementById('chgScreenUsername')?.value || '').trim();
+      const curP = document.getElementById('chgScreenCurPass')?.value || '';
+      const newP = (document.getElementById('chgScreenNewPass')?.value || '').trim();
+      const cfmP = (document.getElementById('chgScreenConfirmPass')?.value || '').trim();
+      const btn = document.getElementById('btnChgScreenSubmit');
+
+      if (!username) return setAuthBoxMessage('chgScreenMsg', 'Vui lòng nhập User name!', false);
+      if (!curP) return setAuthBoxMessage('chgScreenMsg', 'Vui lòng nhập mật khẩu hiện tại!', false);
+      if (newP.length < 3) return setAuthBoxMessage('chgScreenMsg', 'Mật khẩu mới phải có ít nhất 3 ký tự!', false);
+      if (newP !== cfmP) return setAuthBoxMessage('chgScreenMsg', 'Xác nhận mật khẩu mới không khớp!', false);
+
+      const onDone = (ok, msg) => {
+        if (btn) { btn.disabled = false; btn.textContent = 'Lưu mật khẩu mới'; }
+        if (ok) {
+          setAuthBoxMessage('chgScreenMsg', '✅ ' + (msg || 'Đã đổi mật khẩu thành công! Bạn có thể quay lại Đăng nhập.'), true);
+          const uLogin = document.getElementById('loginScreenUsername');
+          if (uLogin) uLogin.value = username;
+          ['chgScreenCurPass', 'chgScreenNewPass', 'chgScreenConfirmPass'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+          });
+        } else {
+          setAuthBoxMessage('chgScreenMsg', '❌ ' + (msg || 'Không thể đổi mật khẩu.'), false);
+        }
+      };
+
+      if (isInsideGoogleAppsScript()) {
+        if (btn) { btn.disabled = true; btn.textContent = 'Đang lưu...'; }
+        window.google.script.run
+          .withSuccessHandler(res => onDone(Boolean(res && res.ok), res && res.message))
+          .withFailureHandler(e => onDone(false, e && e.message ? e.message : String(e)))
+          .changeUserPassword(username, curP, newP);
+      } else {
+        const users = loadLocalUsersV48();
+        const key = username.toLowerCase();
+        const u = users.find(x => x.username.toLowerCase() === key || x.fullName.toLowerCase() === key);
+        if (!u || curP !== u.password) return onDone(false, 'Tên đăng nhập hoặc mật khẩu hiện tại không đúng!');
+        u.password = newP;
+        saveLocalUsersV48(users);
+        onDone(true, 'Đã cập nhật mật khẩu mới cho ' + u.fullName + '!');
+      }
+    }
+
+    function submitForgotPasswordRequest() {
+      const username = (document.getElementById('forgotScreenUsername')?.value || '').trim();
+      const note = (document.getElementById('forgotScreenNote')?.value || '').trim();
+      const btn = document.getElementById('btnForgotScreenRequest');
+      if (!username) return setAuthBoxMessage('forgotScreenMsg', 'Vui lòng nhập User name cần khôi phục!', false);
+
+      const onDone = (ok, msg) => {
+        if (btn) { btn.disabled = false; btn.textContent = '📩 Gửi yêu cầu cấp lại mật khẩu'; }
+        setAuthBoxMessage('forgotScreenMsg', (ok ? '' : '❌ ') + (msg || 'Không thể gửi yêu cầu.'), ok);
+      };
+
+      if (isInsideGoogleAppsScript()) {
+        if (btn) { btn.disabled = true; btn.textContent = 'Đang gửi yêu cầu...'; }
+        window.google.script.run
+          .withSuccessHandler(res => onDone(Boolean(res && res.ok), res && res.message))
+          .withFailureHandler(e => onDone(false, e && e.message ? e.message : String(e)))
+          .requestPasswordReset(username, note);
+      } else {
+        const users = loadLocalUsersV48();
+        const key = username.toLowerCase();
+        const u = users.find(x => x.username.toLowerCase() === key || x.fullName.toLowerCase() === key);
+        if (!u) return onDone(false, 'Không tìm thấy tài khoản "' + username + '"!');
+        onDone(true, '✅ Đã ghi nhận yêu cầu cho "' + u.fullName + '". Hãy nhờ Quản trị viên mở mục "Quản trị viên đặt lại trực tiếp" bên dưới.');
+      }
+    }
+
+    function submitAdminResetPasswordFromScreen() {
+      const targetUser = (document.getElementById('forgotScreenUsername')?.value || '').trim();
+      const adminUser = (document.getElementById('forgotAdminUser')?.value || 'admin').trim();
+      const adminPass = document.getElementById('forgotAdminPass')?.value || '';
+      const newPass = (document.getElementById('forgotNewPassByAdmin')?.value || '').trim();
+      const btn = document.getElementById('btnForgotAdminReset');
+
+      if (!targetUser) return setAuthBoxMessage('forgotScreenMsg', 'Vui lòng nhập User name cần khôi phục ở ô phía trên!', false);
+      if (!adminPass) return setAuthBoxMessage('forgotScreenMsg', 'Vui lòng nhập Mật khẩu Quản trị!', false);
+      if (newPass.length < 3) return setAuthBoxMessage('forgotScreenMsg', 'Mật khẩu mới phải có ít nhất 3 ký tự!', false);
+
+      const onDone = (ok, msg) => {
+        if (btn) { btn.disabled = false; btn.textContent = 'Đặt lại mật khẩu ngay'; }
+        setAuthBoxMessage('forgotScreenMsg', (ok ? '' : '❌ ') + (msg || 'Không thể đặt lại mật khẩu.'), ok);
+        if (ok) {
+          const uLogin = document.getElementById('loginScreenUsername');
+          if (uLogin) uLogin.value = targetUser;
+          const pAdmin = document.getElementById('forgotAdminPass');
+          const pNew = document.getElementById('forgotNewPassByAdmin');
+          if (pAdmin) pAdmin.value = '';
+          if (pNew) pNew.value = '';
+        }
+      };
+
+      if (isInsideGoogleAppsScript()) {
+        if (btn) { btn.disabled = true; btn.textContent = 'Đang đặt lại...'; }
+        window.google.script.run
+          .withSuccessHandler(res => onDone(Boolean(res && res.ok), res && res.message))
+          .withFailureHandler(e => onDone(false, e && e.message ? e.message : String(e)))
+          .resetUserPasswordByAdmin(targetUser, adminUser, adminPass, newPass);
+      } else {
+        const users = loadLocalUsersV48();
+        const adm = users.find(x => (x.username.toLowerCase() === adminUser.toLowerCase() || x.fullName.toLowerCase() === adminUser.toLowerCase()) && x.role === 'admin' && x.active);
+        if (!adm || adm.password !== adminPass) return onDone(false, 'Tài khoản hoặc mật khẩu Quản Trị không đúng!');
+        const key = targetUser.toLowerCase();
+        const target = users.find(x => x.username.toLowerCase() === key || x.fullName.toLowerCase() === key);
+        if (!target) return onDone(false, 'Không tìm thấy tài khoản "' + targetUser + '"!');
+        target.password = newPass;
+        saveLocalUsersV48(users);
+        onDone(true, '✅ Đã đặt lại mật khẩu mới cho "' + target.fullName + '" (' + target.username + ')!');
       }
     }
 
@@ -2876,7 +3322,7 @@
           : 'px-3.5 py-2 rounded-lg bg-teal-400 hover:bg-teal-300 text-slate-950 font-bold text-xs sm:text-sm transition flex items-center gap-1.5 shadow-sm';
         btn.title = 'Đang bật chế độ Chỉnh Sửa (mọi thay đổi tự động đồng bộ lên Google Sheet khi lưu). Bấm để khóa / đăng xuất.';
         if (icon) icon.textContent = isAdm ? '🛡️' : '✏️';
-        if (txt) txt.textContent = `Đang Sửa: ${currentUser.fullName} (${roleLbl}) • Khóa`;
+        if (txt) txt.textContent = `${currentUser.fullName} (${roleLbl}) • Đăng xuất`;
         if (chgBtn) chgBtn.classList.remove('hidden');
         if (permBtn) permBtn.classList.toggle('hidden', !isAdm);
       } else {
@@ -2907,11 +3353,13 @@
         currentSessionPass = '';
         editPermissionEnabled = false;
         try { sessionStorage.removeItem(SESSION_USER_KEY_V48); } catch (e) {}
+        try { localStorage.removeItem(REMEMBER_USER_KEY_V58); } catch (e) {}
         updateEditPermissionUI();
         refreshAllViews();
-        showToast(`🔒 Đã đăng xuất khỏi tài khoản ${oldName} (Chế độ Chỉ Xem).`, 'warning');
+        showAuthLoginScreen('login');
+        showToast(`🔒 Đã đăng xuất khỏi tài khoản ${oldName}.`, 'warning');
       } else {
-        openEditPasswordModal();
+        showAuthLoginScreen('login');
       }
     }
 
@@ -4081,7 +4529,7 @@
       if (Date.now() - lastUserEditActivityAt < 10000) {
         return true;
       }
-      const modals = ['modalNewTask', 'modalEditPassword', 'modalChangePassword', 'modalManagePermissions', 'modalWaitTask', 'modalTaskMaterials', 'modalReturnToDesign', 'modalRowMachines', 'modalZaloReminder', 'modalConfirmRenumber'];
+      const modals = ['authLoginScreen', 'modalNewTask', 'modalEditPassword', 'modalChangePassword', 'modalManagePermissions', 'modalWaitTask', 'modalTaskMaterials', 'modalReturnToDesign', 'modalRowMachines', 'modalZaloReminder', 'modalConfirmRenumber'];
       return modals.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -6751,7 +7199,7 @@
         const apiMethods = [
           'getCompactMasterData', 'saveCompactTask', 'deleteCompactTask', 'bulkDeleteCompactTasks',
           'syncBidirectionalWithSheet', 'batchRenameTaskCodes', 'saveMachineLoadBalance', 'saveMachineDailyLogs',
-          'getPublicLoginUsers', 'authenticateUser', 'changeUserPassword', 'getUsersForAdmin',
+          'getPublicLoginUsers', 'authenticateUser', 'changeUserPassword', 'requestPasswordReset', 'resetUserPasswordByAdmin', 'getUsersForAdmin',
           'saveUserPermission', 'deleteUserAccount', 'getEditPasswordStatus',
           'getZaloConfig', 'testZaloBotAndFetchChatIds', 'saveZaloConfig', 'sendZaloReminderNow'
         ];
@@ -6844,7 +7292,7 @@
         .then(r => r.json())
         .then(json => {
           if (json && json.ok && json.data) {
-            if (statusEl) statusEl.innerHTML = `🟢 <b>Kết nối thành công!</b> Phiên bản server: <b>${escHtml(json.data.serverVersion || 'v5.7')}</b> • Đã thông mạch Google Sheet.`;
+            if (statusEl) statusEl.innerHTML = `🟢 <b>Kết nối thành công!</b> Phiên bản server: <b>${escHtml(json.data.serverVersion || 'v5.8')}</b> • Đã thông mạch Google Sheet.`;
             showToast('✅ Kết nối API Google Sheet thành công!');
           } else {
             throw new Error((json && json.error) || 'Không nhận được phản hồi hợp lệ');
@@ -6861,8 +7309,10 @@
       else localStorage.removeItem(EXTERNAL_API_STORAGE_KEY);
       installGitHubApiProxyIfNeeded();
       closeApiConfigModal();
+      syncAuthScreenBrandAndStatus();
       if (url) {
         showToast('🌐 Đã lưu link API! Đang tải dữ liệu live từ Google Sheet...');
+        loadPublicLoginUsers();
         refreshLiveFromSheet(true);
         startMultiUserAutoRefresh();
       } else {
@@ -6891,6 +7341,11 @@
       handleFormDeptChange();
       handleFormTaskChange();
       refreshAllViews();
+      if (currentUser && currentUser.username) {
+        hideAuthLoginScreen();
+      } else {
+        showAuthLoginScreen('login');
+      }
       if (isInsideGoogleAppsScript()) {
         refreshLiveFromSheet(true);
         startMultiUserAutoRefresh();
