@@ -518,6 +518,11 @@
             <span class="sb-label truncate flex-1 text-left">Quản Lý Dự Án</span>
             <span id="tabProjectCountBadge" class="sb-badge sb-label px-1.5 py-0.5 rounded-full bg-white/15 text-[#B9F12F] text-[10px] font-extrabold">0</span>
           </button>
+          <button id="sbNav-ban-giao" type="button" onclick="switchTab('ban-giao')" class="sb-nav-btn" title="Bàn Giao Hàng Hóa (Tổ Mộc / KCS / PU)">
+            <span class="text-base shrink-0">🚚</span>
+            <span class="sb-label truncate flex-1 text-left">Bàn Giao Hàng Hóa</span>
+            <span id="tabHandoverCountBadge" class="sb-badge sb-label px-1.5 py-0.5 rounded-full bg-amber-400/20 text-[#B9F12F] text-[10px] font-extrabold">0</span>
+          </button>
 
           <p class="sb-group-title px-2.5 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#F2F0E9]/45">Công suất &amp; Hiệu suất</p>
           <button id="sbNav-may-cong-suat" type="button" onclick="switchTab('can-bang')" class="sb-nav-btn" title="Máy, Công Suất & KPI">
@@ -1392,7 +1397,10 @@
           </div>
 
           <!-- KPI nhanh của dự án hàng loạt -->
-          <div id="bulkProjKpiStrip" class="hidden grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100"></div>
+          <div id="bulkProjKpiStrip" class="hidden grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5 pt-2 border-t border-slate-100"></div>
+
+          <!-- Báo cáo % hoàn thành tổng dự án & từng hạng mục (cho cấp trên) -->
+          <div id="bulkProjProgressReport" class="hidden rounded-xl bg-[#F2F0E9]/60 border border-[#0B3048]/15 p-3.5 space-y-3"></div>
 
           <!-- Bộ lọc Hạng mục + Tầng + Trạng thái -->
           <div id="bulkProjFilterBar" class="hidden flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
@@ -1404,6 +1412,7 @@
               <select id="bulkStatusFilter" onchange="renderBulkMatrix()" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700">
                 <option value="ALL">Mọi trạng thái</option>
                 <option value="todo">⬜ Chưa cắt</option>
+                <option value="hold">⏸️ Chờ SX (Tạm giữ chưa cắt)</option>
                 <option value="doing">🔵 Đang SX (Đã chia lô)</option>
                 <option value="done">🟢 Đã hoàn thành</option>
                 <option value="err">🔴 Lỗi / Cần cắt bổ sung</option>
@@ -1411,16 +1420,22 @@
             </div>
           </div>
 
-          <!-- Thanh triển khai chia lô 4-5 căn / lần cắt -->
+          <!-- Thanh triển khai chia lô & chọn hạng mục cắt cụ thể -->
           <div id="bulkBatchActionBar" class="hidden rounded-xl bg-[#0B3048] text-[#F2F0E9] p-3 flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-extrabold text-[#B9F12F]">✂️ Chia Lô Cắt:</span>
-              <select id="bulkBatchSizeSelect" onchange="onChangeBulkBatchSize(this.value)" class="rounded-lg bg-white/15 border border-white/25 text-white px-2.5 py-1 text-xs font-bold">
-                <option value="4" class="text-slate-900">4 căn / lần cắt</option>
-                <option value="5" selected class="text-slate-900">5 căn / lần cắt</option>
-                <option value="6" class="text-slate-900">6 căn / lần cắt</option>
-                <option value="10" class="text-slate-900">10 căn / lần cắt</option>
-              </select>
+              <div class="inline-flex items-center gap-1.5 bg-white/10 border border-[#B9F12F]/40 rounded-lg px-2 py-1">
+                <span class="text-[11px] font-extrabold text-[#B9F12F] whitespace-nowrap">🎯 Cắt mục:</span>
+                <select id="bulkActiveCutItemSelect" onchange="onChangeBulkActiveCutItem(this.value)" class="bg-[#0B3048] text-white text-xs font-extrabold rounded px-1.5 py-0.5 focus:outline-none cursor-pointer">
+                  <option value="ALL">Tất cả hạng mục</option>
+                </select>
+              </div>
+              <span class="text-xs font-extrabold text-[#B9F12F]">✂️ Cỡ Lô:</span>
+              <div class="inline-flex items-center gap-1 bg-white/10 border border-white/20 rounded-lg px-2 py-0.5">
+                <input id="bulkBatchSizeSelect" type="number" min="1" max="100" value="5" oninput="onChangeBulkBatchSize(this.value)" class="w-12 bg-transparent text-white text-center text-xs font-extrabold focus:outline-none" title="Nhập thủ công số căn mỗi lần cắt" />
+                <span class="text-[11px] text-[#F2F0E9]/80">căn</span>
+                <button type="button" onclick="setQuickBulkBatchSize(4)" class="px-1.5 py-0.5 rounded bg-white/15 hover:bg-[#B9F12F] hover:text-[#0B3048] text-[10px] font-bold transition">4</button>
+                <button type="button" onclick="setQuickBulkBatchSize(5)" class="px-1.5 py-0.5 rounded bg-white/15 hover:bg-[#B9F12F] hover:text-[#0B3048] text-[10px] font-bold transition">5</button>
+              </div>
               <button type="button" onclick="selectNextBulkBatch()" class="px-3 py-1.5 rounded-lg bg-[#B9F12F] hover:bg-[#a6dc22] text-[#0B3048] text-xs font-extrabold transition shadow-sm">
                 ⚡ Chọn nhanh lô tiếp theo
               </button>
@@ -1433,8 +1448,14 @@
               <button type="button" onclick="applyBulkQuickStatus('done')" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold transition" title="Đánh dấu hoàn thành các căn đã chọn">
                 ✓ Xong
               </button>
+              <button type="button" onclick="applyBulkQuickStatus('hold')" class="px-2.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition" title="Tạm giữ lại chưa cắt (tránh bỏ sót)">
+                ⏸️ Chờ SX
+              </button>
               <button type="button" onclick="applyBulkQuickStatus('err')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-500 text-white text-xs font-bold transition" title="Đánh dấu lỗi / cắt bổ sung">
                 🔴 Lỗi
+              </button>
+              <button type="button" onclick="deleteSelectedBulkRooms()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-rose-700 text-white text-xs font-bold transition" title="Xóa các phòng đã chọn (không thi công nội thất) và tự giảm số lượng">
+                🗑️ Xóa phòng
               </button>
               <button type="button" onclick="clearBulkRoomSelection()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#F2F0E9] text-xs font-semibold transition">
                 ↺ Bỏ chọn
@@ -1443,9 +1464,53 @@
           </div>
         </div>
 
+        <!-- Thanh chú giải trạng thái & công việc đang thực hiện trên ma trận -->
+        <div id="bulkMatrixLegendBar" class="hidden bg-white rounded-xl border border-[#0B3048]/15 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]"></div>
+
         <!-- Vùng hiển thị Ma trận Tầng × Phòng -->
         <div id="bulkMatrixContainer" class="space-y-3"></div>
       </div>
+    </section>
+
+    <!-- TAB MỚI: BÀN GIAO HÀNG HÓA NỘI BỘ (KIỂM SOÁT HÀNG ĐẾN TỔ MỘC / KCS / PU) -->
+    <section id="panel-ban-giao" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-[#0B3048]/15 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-[#0B3048]">🚚 Bàn Giao Hàng Hóa Nội Bộ (Tổ Mộc / KCS / PU)</h2>
+            <p class="text-xs text-slate-500">Kiểm soát hàng từ Xưởng Gia Công đã chuyển đến đúng <b>Tổ Mộc 1, Tổ Mộc 2, Tổ Mộc 3, KCS, PU</b> hay chưa — đồng bộ trực tiếp vào sheet <b>Giao Nhận Nội Bộ</b>.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openHandoverFormModal(null)" class="px-3.5 py-2 rounded-xl bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-xs font-extrabold transition shadow-sm">
+              + Tạo Phiếu Bàn Giao
+            </button>
+            <button type="button" onclick="pullCompletedTasksToHandover()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-extrabold transition shadow-sm" title="Tự động kéo các đầu việc đã hoàn thành ở Bộ Phận Sản Xuất sang danh sách chờ giao">
+              ⚡ Kéo Hàng SX Xong Chờ Giao
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI Strip Bàn Giao -->
+        <div id="handoverKpiStrip" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100"></div>
+
+        <!-- Bộ lọc Tổ nhận + Trạng thái + Tìm kiếm -->
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div id="handoverTeamPills" class="flex flex-wrap items-center gap-1.5"></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="handoverSearchInput" type="text" oninput="renderHandoverTab()" placeholder="Tìm theo Mã phiếu, Mã CV, Khách hàng, tên hàng hóa..." class="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs sm:text-sm" />
+            <select id="handoverStatusFilter" onchange="renderHandoverTab()" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold text-[#0B3048]">
+              <option value="ALL">Tất cả trạng thái</option>
+              <option value="📦 Chờ giao (SX xong)">📦 Chờ giao (SX xong)</option>
+              <option value="🚚 Đang giao">🚚 Đang giao</option>
+              <option value="✅ Đã nhận đủ">✅ Đã nhận đủ</option>
+              <option value="⚠️ Thiếu / Lỗi cần xử lý">⚠️ Thiếu / Lỗi cần xử lý</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Danh sách phiếu bàn giao (responsive, không cuộn ngang) -->
+      <div id="handoverListContainer" class="space-y-2.5"></div>
     </section>
 
     <!-- TAB 6: KPI HẰNG THÁNG CHO TỪNG NHÂN VIÊN (v5.2) -->
@@ -1879,12 +1944,7 @@
         <div class="grid grid-cols-2 gap-2">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Cỡ Lô Mặc Định (căn/lần)</label>
-            <select id="bpCfgBatchSize" onchange="updateBulkConfigPreview()" class="w-full rounded-lg border border-slate-300 px-2.5 py-2 font-bold bg-white">
-              <option value="4">4 căn / lần cắt</option>
-              <option value="5" selected>5 căn / lần cắt</option>
-              <option value="6">6 căn / lần cắt</option>
-              <option value="10">10 căn / lần cắt</option>
-            </select>
+            <input id="bpCfgBatchSize" type="number" min="1" max="100" value="5" oninput="updateBulkConfigPreview()" placeholder="VD: 4 hoặc 5" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-bold bg-white" />
           </div>
           <div>
             <label class="block font-bold text-slate-700 mb-1">Tiền Tố Phòng</label>
@@ -1918,6 +1978,13 @@
           <p id="pushBatchSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
         <button type="button" onclick="closePushBulkBatchModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2 py-1">✕</button>
+      </div>
+      <div class="rounded-xl bg-slate-50 border border-[#0B3048]/15 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-[#0B3048]">🎯 Chọn Hạng Mục Cắt Cụ Thể Cho Lô Này</span>
+          <span class="text-[10px] font-semibold text-slate-500">VD: Cắt Tủ bếp trước, Tủ giày sau</span>
+        </div>
+        <div id="pushBatchItemPicker" class="flex flex-wrap gap-1.5"></div>
       </div>
       <div id="pushBatchSummaryBox" class="rounded-xl bg-[#F2F0E9]/80 border border-[#0B3048]/15 p-3 text-xs space-y-1.5"></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -1966,6 +2033,126 @@
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
         <button type="button" onclick="closeBulkRoomDetailModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Đóng</button>
         <button type="button" onclick="saveBulkRoomDetail()" class="px-4 py-2 rounded-lg bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-xs font-extrabold">💾 Lưu Trạng Thái Phòng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tạo / Sửa Phiếu Bàn Giao Hàng Hóa Nội Bộ -->
+  <div id="modalHandoverForm" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-5 shadow-xl border border-[#0B3048]/20 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h3 id="modalHandoverFormTitle" class="text-base font-extrabold text-[#0B3048]">🚚 Tạo Phiếu Bàn Giao Hàng Hóa</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Chọn nhanh từ đầu việc sản xuất hoặc nhập thủ công để bàn giao cho Tổ Mộc / KCS / PU.</p>
+        </div>
+        <button type="button" onclick="closeHandoverFormModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2 py-1">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-[#0B3048] mb-1">Chọn Nhanh Đầu Việc Từ Bảng Sản Xuất (tùy chọn)</label>
+          <select id="hoTaskSelect" onchange="onSelectHandoverTask(this.value)" class="w-full rounded-lg border border-indigo-300 bg-indigo-50/40 px-3 py-2 font-semibold text-slate-900">
+            <option value="">-- Nhập thủ công hoặc chọn đầu việc có sẵn --</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Mã Công Việc</label>
+          <input id="hoTaskCode" type="text" placeholder="VD: CÁT BÀ - 10" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-bold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Khách Hàng / Dự Án</label>
+          <input id="hoCustomer" type="text" placeholder="VD: CÁT BÀ" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-semibold" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Thông Tin Hàng Hóa / Hạng Mục *</label>
+          <input id="hoGoodsInfo" type="text" placeholder="VD: Tủ giày tầng 16 (đã cắt + dán cạnh + khoan)" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-semibold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Số Lượng / Quy Cách</label>
+          <input id="hoQuantity" type="text" placeholder="VD: 22 tấm • 5 bộ" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-semibold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Trạng Thái Bàn Giao</label>
+          <select id="hoStatus" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-bold">
+            <option value="📦 Chờ giao (SX xong)">📦 Chờ giao (SX xong)</option>
+            <option value="🚚 Đang giao" selected>🚚 Đang giao</option>
+            <option value="✅ Đã nhận đủ">✅ Đã nhận đủ</option>
+            <option value="⚠️ Thiếu / Lỗi cần xử lý">⚠️ Thiếu / Lỗi cần xử lý</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Bộ Phận Giao</label>
+          <select id="hoFromDept" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-semibold">
+            <option value="Xưởng Gia Công (CNC / Cắt Ván)">Xưởng Gia Công (CNC / Cắt Ván)</option>
+            <option value="Tổ Mộc 1 (A. Ánh)">Tổ Mộc 1 (A. Ánh)</option>
+            <option value="Tổ Mộc 2 (A. Hải)">Tổ Mộc 2 (A. Hải)</option>
+            <option value="Tổ Mộc 3 (A. Phụng)">Tổ Mộc 3 (A. Phụng)</option>
+            <option value="Tổ KCS">Tổ KCS</option>
+            <option value="Tổ PU">Tổ PU</option>
+            <option value="Kho / Đóng Gói & Xuất Hàng">Kho / Đóng Gói &amp; Xuất Hàng</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-emerald-800 mb-1">Bộ Phận / Tổ Nhận *</label>
+          <select id="hoToDept" class="w-full rounded-lg border border-emerald-400 bg-emerald-50/40 px-3 py-2 font-bold text-emerald-950">
+            <option value="Tổ Mộc 1 (A. Ánh)">🪵 Tổ Mộc 1 (A. Ánh)</option>
+            <option value="Tổ Mộc 2 (A. Hải)">🪵 Tổ Mộc 2 (A. Hải)</option>
+            <option value="Tổ Mộc 3 (A. Phụng)">🪵 Tổ Mộc 3 (A. Phụng)</option>
+            <option value="Tổ KCS">🔍 Tổ KCS</option>
+            <option value="Tổ PU">🎨 Tổ PU</option>
+            <option value="Kho / Đóng Gói & Xuất Hàng">📦 Kho / Đóng Gói &amp; Xuất Hàng</option>
+            <option value="⏳ Chưa chọn tổ nhận">⏳ Chưa chọn tổ nhận</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Người Giao</label>
+          <input id="hoSender" type="text" placeholder="Tên người giao hàng..." class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Người Nhận (Tổ trưởng / Thợ)</label>
+          <input id="hoReceiver" type="text" placeholder="VD: A. Ánh / A. Hải / A. Phụng" class="w-full rounded-lg border border-slate-300 px-3 py-2" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block font-bold text-slate-700 mb-1">Ghi Chú Bàn Giao</label>
+          <textarea id="hoNote" rows="2" placeholder="Ghi chú số kiện, chi tiết thiếu, phụ kiện đi kèm..." class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeHandoverFormModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Hủy</button>
+        <button type="button" onclick="submitHandoverForm()" class="px-4 py-2 rounded-lg bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-xs font-extrabold">💾 Lưu Phiếu &amp; Đồng Bộ Sheet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tổ Mộc / KCS / PU Xác Nhận Đã Nhận Hàng -->
+  <div id="modalHandoverConfirm" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl border border-emerald-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-[#0B3048]">✅ Xác Nhận Tổ Đã Nhận Hàng</h3>
+          <p id="hoConfirmSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeHandoverConfirmModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2 py-1">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Người Xác Nhận Nhận Hàng</label>
+          <input id="hoConfirmReceiver" type="text" placeholder="VD: A. Ánh / A. Hải / A. Phụng" class="w-full rounded-lg border border-slate-300 px-3 py-2 font-semibold" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Tình Trạng Nhận Hàng</label>
+          <select id="hoConfirmStatus" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-bold">
+            <option value="✅ Đã nhận đủ">✅ Đã nhận đủ hàng hóa</option>
+            <option value="⚠️ Thiếu / Lỗi cần xử lý">⚠️ Thiếu chi tiết / Lỗi cần xử lý</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Ghi Chú (nếu thiếu / hỏng chi tiết)</label>
+          <textarea id="hoConfirmNote" rows="2" placeholder="VD: Đủ 22 tấm, nguyên vẹn / Thiếu 1 cánh tủ giày..." class="w-full rounded-lg border border-slate-300 px-3 py-2"></textarea>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeHandoverConfirmModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Hủy</button>
+        <button type="button" onclick="submitHandoverConfirm()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">✓ Xác Nhận Nhận Hàng</button>
       </div>
     </div>
   </div>
@@ -2457,7 +2644,7 @@
       machines: ['CNC 1', 'CNC 2', 'CNC 3', 'CNC 4', 'Panel Saw 1', 'Panel Saw 2', 'Dán cạnh 1', 'Dán cạnh 2', 'Dán cạnh 3', 'Khoan 6 Mặt 1', 'Khoan 6 Mặt 2']
     };
 
-    let appState = { tasks: [], catalogs: JSON.parse(JSON.stringify(DEFAULT_CATALOGS)), machineLogs: [], machineCapacities: {}, bulkProjects: [] };
+    let appState = { tasks: [], catalogs: JSON.parse(JSON.stringify(DEFAULT_CATALOGS)), machineLogs: [], machineCapacities: {}, bulkProjects: [], handovers: [] };
     let selectedFormMachines = [];
     let editingRowMachineCode = null;
     let editingRowMachinesTemp = [];
@@ -4645,13 +4832,14 @@
               catalogs: parsed.catalogs || { designStaff: [], prodStaff: [], machines: [] },
               machineLogs: Array.isArray(parsed.machineLogs) ? parsed.machineLogs : [],
               machineCapacities: (parsed.machineCapacities && typeof parsed.machineCapacities === 'object') ? parsed.machineCapacities : {},
-              bulkProjects: Array.isArray(parsed.bulkProjects) ? parsed.bulkProjects : []
+              bulkProjects: Array.isArray(parsed.bulkProjects) ? parsed.bulkProjects : [],
+              handovers: Array.isArray(parsed.handovers) ? parsed.handovers : []
             };
             return;
           }
         }
       } catch (e) {}
-      appState = { tasks: [], catalogs: JSON.parse(JSON.stringify(DEFAULT_CATALOGS)), machineLogs: [], machineCapacities: {}, bulkProjects: [] };
+      appState = { tasks: [], catalogs: JSON.parse(JSON.stringify(DEFAULT_CATALOGS)), machineLogs: [], machineCapacities: {}, bulkProjects: [], handovers: [] };
     }
 
     function saveState() {
@@ -4953,6 +5141,7 @@
             if (Array.isArray(data.machineLogs)) appState.machineLogs = data.machineLogs;
             if (data.machineCapacities && typeof data.machineCapacities === 'object') appState.machineCapacities = data.machineCapacities;
             if (Array.isArray(data.bulkProjects)) appState.bulkProjects = data.bulkProjects;
+            if (Array.isArray(data.handovers)) appState.handovers = data.handovers;
             removePendingDeletedCodes(pendingDeleted);
             if (data.catalogs) {
               appState.catalogs = {
@@ -5025,6 +5214,7 @@
             if (Array.isArray(data.machineLogs)) appState.machineLogs = data.machineLogs;
             if (data.machineCapacities && typeof data.machineCapacities === 'object') appState.machineCapacities = data.machineCapacities;
             if (Array.isArray(data.bulkProjects)) appState.bulkProjects = data.bulkProjects;
+            if (Array.isArray(data.handovers)) appState.handovers = data.handovers;
             if (data.catalogs) {
               appState.catalogs = {
                 designStaff: Array.isArray(data.catalogs.designStaff) ? data.catalogs.designStaff : [],
@@ -5125,7 +5315,7 @@
       if (Date.now() - lastUserEditActivityAt < 10000) {
         return true;
       }
-      const modals = ['authLoginScreen', 'modalNewTask', 'modalEditPassword', 'modalChangePassword', 'modalManagePermissions', 'modalWaitTask', 'modalTaskMaterials', 'modalReturnToDesign', 'modalRowMachines', 'modalZaloReminder', 'modalConfirmRenumber', 'modalBulkProjectConfig', 'modalPushBulkBatch', 'modalBulkRoomDetail'];
+      const modals = ['authLoginScreen', 'modalNewTask', 'modalEditPassword', 'modalChangePassword', 'modalManagePermissions', 'modalWaitTask', 'modalTaskMaterials', 'modalReturnToDesign', 'modalRowMachines', 'modalZaloReminder', 'modalConfirmRenumber', 'modalBulkProjectConfig', 'modalPushBulkBatch', 'modalBulkRoomDetail', 'modalHandoverForm', 'modalHandoverConfirm'];
       return modals.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -5183,6 +5373,7 @@
 
       appState.tasks = filteredTasks;
       if (Array.isArray(data.bulkProjects)) appState.bulkProjects = data.bulkProjects;
+      if (Array.isArray(data.handovers)) appState.handovers = data.handovers;
       if (data.catalogs) {
         appState.catalogs = {
           designStaff: Array.isArray(data.catalogs.designStaff) ? data.catalogs.designStaff : [],
@@ -5606,6 +5797,7 @@
       renderDesignTable();
       renderProductionTable();
       renderProjectsBoard();
+      if (typeof renderHandoverTab === 'function') renderHandoverTab();
       renderKpiTab();
       renderMachineEfficiencyTab();
       renderLoadBalanceTab();
@@ -6128,6 +6320,7 @@
         'thiet-ke': 'sbNav-thiet-ke',
         'san-xuat': 'sbNav-san-xuat',
         'du-an': 'sbNav-du-an',
+        'ban-giao': 'sbNav-ban-giao',
         'can-bang': 'sbNav-may-cong-suat',
         'may-moc': 'sbNav-may-cong-suat',
         'kpi': 'sbNav-may-cong-suat'
@@ -6139,6 +6332,7 @@
         'thiet-ke': 'Bộ Phận Thiết Kế',
         'san-xuat': 'Bộ Phận Sản Xuất',
         'du-an': 'Quản Lý Theo Dự Án',
+        'ban-giao': 'Bàn Giao Hàng Hóa Nội Bộ',
         'can-bang': 'Cân Bằng Tải Máy',
         'may-moc': 'Sản Lượng & Hiệu Suất Máy',
         'kpi': 'KPI Nhân Viên Hằng Tháng'
@@ -6167,7 +6361,8 @@
 
       // Global filter bar visibility
       const fBar = document.getElementById('globalFilterBar');
-      if (fBar) fBar.classList.toggle('hidden', validId === 'home' || validId === 'nhap-lieu' || validId === 'kpi' || validId === 'may-moc' || validId === 'can-bang');
+      if (fBar) fBar.classList.toggle('hidden', validId === 'home' || validId === 'nhap-lieu' || validId === 'ban-giao' || validId === 'kpi' || validId === 'may-moc' || validId === 'can-bang');
+      if (validId === 'ban-giao' && typeof renderHandoverTab === 'function') renderHandoverTab();
 
       // Reset scroll of data area to top & close mobile drawer
       const sc = document.getElementById('vlScrollArea');
@@ -8177,7 +8372,7 @@
         };
         const apiMethods = [
           'getCompactMasterData', 'saveCompactTask', 'deleteCompactTask', 'bulkDeleteCompactTasks',
-          'syncBidirectionalWithSheet', 'batchRenameTaskCodes', 'saveMachineLoadBalance', 'saveMachineDailyLogs', 'saveBulkProject', 'deleteBulkProject',
+          'syncBidirectionalWithSheet', 'batchRenameTaskCodes', 'saveMachineLoadBalance', 'saveMachineDailyLogs', 'saveBulkProject', 'deleteBulkProject', 'saveHandoverRecord', 'confirmHandoverReceived', 'deleteHandoverRecord', 'syncCompletedProdToHandover',
           'getPublicLoginUsers', 'authenticateUser', 'changeUserPassword', 'requestPasswordReset', 'resetUserPasswordByAdmin', 'getUsersForAdmin',
           'saveUserPermission', 'deleteUserAccount', 'getEditPasswordStatus',
           'getZaloConfig', 'testZaloBotAndFetchChatIds', 'saveZaloConfig', 'sendZaloReminderNow'
@@ -8392,23 +8587,264 @@
       if (currentProjectSubMode === 'bulk') renderBulkProjectsWorkspace();
     }
 
+    let pushBatchSelectedItemKeys = new Set();
+
+    function getBulkItemDefaultQty(itemObj) {
+      const q = Number(itemObj && itemObj.qtyPerRoom);
+      return Number.isFinite(q) && q >= 0 ? Math.floor(q) : 1;
+    }
+
+    function getBulkCellQty(proj, floor, room, itemObj) {
+      if (!itemObj) return 1;
+      const ck = `${floor}-${room}-${itemObj.key}`;
+      const cell = proj && proj.cells && proj.cells[ck];
+      if (cell && cell.q !== undefined && cell.q !== null && cell.q !== '') {
+        const qn = Number(cell.q);
+        if (Number.isFinite(qn) && qn >= 0) return Math.floor(qn);
+      }
+      return getBulkItemDefaultQty(itemObj);
+    }
+
+    function deriveTaskWorkStageInfo(linkedTask) {
+      if (!linkedTask) return { workLabel: 'Đang sản xuất', workShort: '⚙️ Đang SX', stageKey: 'doing' };
+      const m = computeTaskMetrics(linkedTask);
+      if (m.alertStatus === 'Hoàn thành') {
+        return { workLabel: 'Đã hoàn thành', workShort: '✅ Đã xong', stageKey: 'done' };
+      }
+      if (!linkedTask.sentToProd) {
+        if (linkedTask.designStatus === 'Đang chờ') {
+          return { workLabel: 'Thiết kế tạm dừng', workShort: '⏸️ TK chờ', stageKey: 'doing' };
+        }
+        if (linkedTask.designStatus === 'Hoàn thành') {
+          return { workLabel: 'TK xong • Chờ chuyển SX', workShort: '📐 Chờ chuyển SX', stageKey: 'doing' };
+        }
+        return { workLabel: 'Thiết kế / Bóc tách', workShort: '📐 Thiết kế', stageKey: 'doing' };
+      }
+      const stages = [
+        { val: linkedTask.stageCut, doingLabel: 'Đang cắt CNC / Panel', doingShort: '✂️ Đang cắt', waitLabel: 'Chờ cắt ván', waitShort: '✂️ Chờ cắt' },
+        { val: linkedTask.stageEdge, doingLabel: 'Đang dán cạnh', doingShort: '🎞️ Dán cạnh', waitLabel: 'Cắt xong • Chờ dán cạnh', waitShort: '🎞️ Chờ dán' },
+        { val: linkedTask.stageDrill, doingLabel: 'Đang khoan 6 mặt', doingShort: '🔩 Đang khoan', waitLabel: 'Dán xong • Chờ khoan', waitShort: '🔩 Chờ khoan' },
+        { val: linkedTask.stageHandover, doingLabel: 'Đang bàn giao tổ mộc', doingShort: '🚚 Bàn giao', waitLabel: 'Khoan xong • Chờ bàn giao', waitShort: '🚚 Chờ giao' }
+      ];
+      const activeStage = stages.find(s => s.val === 'Đang thực hiện');
+      if (activeStage) {
+        return { workLabel: activeStage.doingLabel, workShort: activeStage.doingShort, stageKey: 'doing' };
+      }
+      const pausedStage = stages.find(s => s.val === 'Đang chờ');
+      if (pausedStage) {
+        return { workLabel: 'Tạm dừng (' + pausedStage.doingLabel + ')', workShort: '⏸️ Tạm dừng', stageKey: 'doing' };
+      }
+      const nextStage = stages.find(s => s.val !== 'Hoàn thành');
+      if (nextStage) {
+        return { workLabel: nextStage.waitLabel, workShort: nextStage.waitShort, stageKey: 'doing' };
+      }
+      return { workLabel: 'Đã hoàn thành', workShort: '✅ Đã xong', stageKey: 'done' };
+    }
+
     function getBulkCellEffectiveState(proj, floor, room, itemKey, taskMap) {
       const cellKey = `${floor}-${room}-${itemKey}`;
       const cell = (proj.cells && proj.cells[cellKey]) || null;
+      const itemObj = (proj.items || []).find(x => x.key === itemKey) || { key: itemKey, qtyPerRoom: 1 };
+      const qty = getBulkCellQty(proj, floor, room, itemObj);
       let status = 'todo';
       let batchCode = cell && cell.b ? cell.b : '';
       let note = cell && cell.n ? cell.n : '';
+      let workLabel = 'Chưa cắt';
+      let workShort = '⬜ Chưa cắt';
+      if (qty === 0) {
+        return { status: 'none', batchCode: '', note, workLabel: 'Không có hạng mục này', workShort: '— Không có', qty: 0 };
+      }
       if (cell && cell.s) {
         status = cell.s;
       }
-      // Tự đồng bộ trạng thái thực tế từ Lệnh SX (nếu phòng không bị đánh dấu lỗi/ghi đè riêng)
-      if (batchCode && taskMap && taskMap.has(batchCode) && status !== 'err') {
+      // Tự đồng bộ trạng thái & công đoạn thực tế từ Lệnh SX / Thiết Kế
+      if (batchCode && taskMap && taskMap.has(batchCode) && status !== 'err' && status !== 'hold') {
         const linkedTask = taskMap.get(batchCode);
-        const m = computeTaskMetrics(linkedTask);
-        if (m.alertStatus === 'Hoàn thành') status = 'done';
-        else status = 'doing';
+        const stInfo = deriveTaskWorkStageInfo(linkedTask);
+        status = stInfo.stageKey;
+        workLabel = stInfo.workLabel;
+        workShort = stInfo.workShort;
+      } else {
+        if (status === 'done') {
+          workLabel = 'Đã hoàn thành';
+          workShort = '✅ Đã xong';
+        } else if (status === 'doing') {
+          workLabel = 'Đang SX (Đã chia lô)';
+          workShort = '✂️ Đang SX';
+        } else if (status === 'hold') {
+          workLabel = note ? `Chờ SX (${note})` : 'Tạm chờ SX';
+          workShort = '⏸️ Chờ SX';
+        } else if (status === 'err') {
+          workLabel = note ? `Lỗi / Cắt bù (${note})` : 'Lỗi / Cần cắt bổ sung';
+          workShort = '🔴 Cắt bù';
+        }
       }
-      return { status, batchCode, note };
+      return { status, batchCode, note, workLabel, workShort, qty };
+    }
+
+    function formatBulkBatchShort(batchCode) {
+      if (!batchCode) return '';
+      const m = String(batchCode).match(/(L\d+)$/i);
+      return m ? m[1].toUpperCase() : String(batchCode).slice(-6);
+    }
+
+    function computeBulkProjectStats(proj, taskMap) {
+      const items = Array.isArray(proj.items) ? proj.items : [];
+      const disabledRooms = proj.disabledRooms || {};
+      let totalUnits = 0, doneUnits = 0, doingUnits = 0, holdUnits = 0, errUnits = 0, todoUnits = 0, activeRoomsCount = 0, removedRoomsCount = 0;
+      const batchSet = new Set();
+      const perItem = {};
+      items.forEach(it => {
+        perItem[it.key] = {
+          key: it.key,
+          name: it.name,
+          total: 0, done: 0, doing: 0, hold: 0, err: 0, todo: 0,
+          stageCounts: {}
+        };
+      });
+
+      for (let f = 1; f <= proj.floors; f++) {
+        for (let r = 1; r <= proj.roomsPerFloor; r++) {
+          if (disabledRooms[`${f}-${r}`]) {
+            removedRoomsCount++;
+            continue;
+          }
+          activeRoomsCount++;
+          items.forEach(it => {
+            const st = getBulkCellEffectiveState(proj, f, r, it.key, taskMap);
+            const q = st.qty || 0;
+            if (q <= 0) return;
+            totalUnits += q;
+            const bucket = perItem[it.key];
+            bucket.total += q;
+            if (st.batchCode) batchSet.add(st.batchCode);
+            if (st.status === 'done') { doneUnits += q; bucket.done += q; }
+            else if (st.status === 'doing') {
+              doingUnits += q;
+              bucket.doing += q;
+              bucket.stageCounts[st.workShort] = (bucket.stageCounts[st.workShort] || 0) + q;
+            }
+            else if (st.status === 'hold') { holdUnits += q; bucket.hold += q; }
+            else if (st.status === 'err') { errUnits += q; bucket.err += q; }
+            else { todoUnits += q; bucket.todo += q; }
+          });
+        }
+      }
+
+      const pctDone = totalUnits > 0 ? Math.round((doneUnits / totalUnits) * 1000) / 10 : 0;
+      const pctDoing = totalUnits > 0 ? Math.round((doingUnits / totalUnits) * 1000) / 10 : 0;
+      const pctHold = totalUnits > 0 ? Math.round((holdUnits / totalUnits) * 1000) / 10 : 0;
+      const perItemList = items.map(it => {
+        const b = perItem[it.key];
+        const pct = b.total > 0 ? Math.round((b.done / b.total) * 1000) / 10 : 0;
+        const pctAct = b.total > 0 ? Math.round((b.doing / b.total) * 1000) / 10 : 0;
+        const pctH = b.total > 0 ? Math.round((b.hold / b.total) * 1000) / 10 : 0;
+        return { ...b, pctDone: pct, pctDoing: pctAct, pctHold: pctH };
+      });
+      return { totalUnits, doneUnits, doingUnits, holdUnits, errUnits, todoUnits, activeRoomsCount, removedRoomsCount, batchCount: batchSet.size, pctDone, pctDoing, pctHold, perItemList };
+    }
+
+    function copyBulkProgressReport() {
+      const proj = getActiveBulkProject();
+      if (!proj) return;
+      const taskMap = new Map((appState.tasks || []).map(t => [t.code, t]));
+      const s = computeBulkProjectStats(proj, taskMap);
+      const nowStr = getLocalDateTimeNow();
+      const lines = [
+        `BÁO CÁO TIẾN ĐỘ DỰ ÁN: ${proj.name}${proj.code ? ' [' + proj.code + ']' : ''}`,
+        `Thời điểm cập nhật: ${nowStr}`,
+        `Quy mô thực tế: ${proj.floors} tầng • ${s.activeRoomsCount} căn thi công${s.removedRoomsCount > 0 ? ` (đã loại ${s.removedRoomsCount} căn không thi công)` : ''}`,
+        `----------------------------------------`,
+        `TỔNG TIẾN ĐỘ DỰ ÁN: ${s.pctDone}% (${s.doneUnits}/${s.totalUnits} sản phẩm đã hoàn thành)`,
+        `• Đang SX theo lô: ${s.doingUnits} (${s.batchCount} lệnh) | ⏸️ Chờ SX: ${s.holdUnits} | 🔴 Lỗi/Cắt bù: ${s.errUnits} | ⬜ Chưa cắt: ${s.todoUnits}`,
+        `----------------------------------------`,
+        `TIẾN ĐỘ CHI TIẾT TỪNG HẠNG MỤC:`
+      ];
+      s.perItemList.forEach(it => {
+        const activeStages = Object.entries(it.stageCounts).map(([k, v]) => `${k}: ${v}`).join(', ');
+        lines.push(`- ${it.name} (${it.key}): ${it.pctDone}% (${it.done}/${it.total} xong • Đang SX: ${it.doing}${activeStages ? ' [' + activeStages + ']' : ''} • Chờ SX: ${it.hold} • Còn lại: ${it.todo})`);
+      });
+      const text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('📋 Đã copy báo cáo tiến độ dự án! Dán ngay vào Zalo/Email gửi cấp trên.'))
+          .catch(() => { prompt('Copy báo cáo tiến độ dự án:', text); });
+      } else {
+        prompt('Copy báo cáo tiến độ dự án:', text);
+      }
+    }
+
+    function deleteBulkRoomFromMatrix(floor, room) {
+      if (!ensureEditAllowed('any')) return;
+      const proj = getActiveBulkProject();
+      if (!proj) return;
+      const roomCode = formatBulkRoomCode(proj, floor, room);
+      if (!confirm(`Xóa phòng ${roomCode} (không thi công nội thất) khỏi ma trận? Tổng số lượng sản phẩm và % tiến độ sẽ tự động cân đối giảm tương ứng.`)) return;
+      const rk = `${floor}-${room}`;
+      proj.disabledRooms = proj.disabledRooms || {};
+      proj.disabledRooms[rk] = true;
+      selectedBulkRoomKeys.delete(rk);
+      renderBulkMatrix();
+      persistBulkProjectToSheet(proj, false);
+      showToast(`🗑️ Đã xóa phòng ${roomCode} khỏi ma trận và tự cân đối giảm số lượng!`);
+    }
+
+    function deleteSelectedBulkRooms() {
+      if (!ensureEditAllowed('any')) return;
+      const proj = getActiveBulkProject();
+      if (!proj || selectedBulkRoomKeys.size === 0) {
+        showToast('Hãy chọn ít nhất 1 phòng trên ma trận để xóa!', 'warning');
+        return;
+      }
+      const roomsSorted = Array.from(selectedBulkRoomKeys).sort((a, b) => {
+        const [fa, ra] = a.split('-').map(Number);
+        const [fb, rb] = b.split('-').map(Number);
+        return fa !== fb ? fa - fb : ra - rb;
+      });
+      const codes = roomsSorted.map(k => {
+        const [f, r] = k.split('-').map(Number);
+        return formatBulkRoomCode(proj, f, r);
+      });
+      if (!confirm(`Xóa ${codes.length} phòng không thi công nội thất (${codes.join(', ')})? Tổng số lượng và % tiến độ sẽ tự động giảm tương ứng.`)) return;
+      proj.disabledRooms = proj.disabledRooms || {};
+      roomsSorted.forEach(rk => { proj.disabledRooms[rk] = true; });
+      selectedBulkRoomKeys.clear();
+      renderBulkMatrix();
+      persistBulkProjectToSheet(proj, false);
+      showToast(`🗑️ Đã xóa ${codes.length} phòng khỏi ma trận và tự cân đối số lượng!`);
+    }
+
+    function restoreRemovedRoomsOnFloor(floor) {
+      if (!ensureEditAllowed('any')) return;
+      const proj = getActiveBulkProject();
+      if (!proj || !proj.disabledRooms) return;
+      const removed = [];
+      for (let r = 1; r <= proj.roomsPerFloor; r++) {
+        const rk = `${floor}-${r}`;
+        if (proj.disabledRooms[rk]) {
+          removed.push({ rk, code: formatBulkRoomCode(proj, floor, r) });
+        }
+      }
+      if (!removed.length) return;
+      const listText = removed.map(x => x.code).join(', ');
+      const inp = prompt(`Tầng ${String(floor).padStart(2, '0')} đang ẩn ${removed.length} phòng không thi công: ${listText}.\n• Nhập MÃ PHÒNG cụ thể (VD: ${removed[0].code}) để khôi phục 1 phòng.\n• Để trống và bấm OK để khôi phục TẤT CẢ ${removed.length} phòng của tầng này.`, '');
+      if (inp === null) return;
+      const clean = inp.trim().toUpperCase();
+      let restoredCount = 0;
+      if (!clean) {
+        removed.forEach(x => { delete proj.disabledRooms[x.rk]; restoredCount++; });
+      } else {
+        const match = removed.find(x => x.code.toUpperCase() === clean);
+        if (!match) {
+          showToast(`Không tìm thấy phòng "${clean}" trong danh sách đã xóa của Tầng ${floor}!`, 'warning');
+          return;
+        }
+        delete proj.disabledRooms[match.rk];
+        restoredCount = 1;
+      }
+      renderBulkMatrix();
+      persistBulkProjectToSheet(proj, false);
+      showToast(`♻️ Đã khôi phục ${restoredCount} phòng ở Tầng ${String(floor).padStart(2, '0')}!`);
     }
 
     function onSelectBulkProject(id) {
@@ -8419,12 +8855,25 @@
       renderBulkProjectsWorkspace();
     }
 
+    function onChangeBulkActiveCutItem(val) {
+      setBulkItemFilter(val || 'ALL');
+    }
+
     function onChangeBulkBatchSize(val) {
       const proj = getActiveBulkProject();
       if (!proj) return;
-      proj.batchSize = Math.max(1, Number(val) || 5);
+      const num = parseInt(val, 10);
+      if (!num || num < 1) return;
+      proj.batchSize = Math.min(100, num);
       saveState();
       updateBulkSelectionSummary();
+    }
+
+    function setQuickBulkBatchSize(n) {
+      const inp = document.getElementById('bulkBatchSizeSelect');
+      if (inp) inp.value = String(n);
+      onChangeBulkBatchSize(n);
+      renderBulkMatrix();
     }
 
     function setBulkItemFilter(itemKey) {
@@ -8457,14 +8906,16 @@
       const btnEdit = document.getElementById('btnEditBulkProj');
       const btnDel = document.getElementById('btnDeleteBulkProj');
       const kpiStrip = document.getElementById('bulkProjKpiStrip');
+      const progressReport = document.getElementById('bulkProjProgressReport');
       const filterBar = document.getElementById('bulkProjFilterBar');
       const batchBar = document.getElementById('bulkBatchActionBar');
+      const legendBar = document.getElementById('bulkMatrixLegendBar');
       const container = document.getElementById('bulkMatrixContainer');
       if (!sel || !container) return;
 
       if (!list.length) {
         sel.innerHTML = '<option value="">-- Chưa có dự án hàng loạt nào --</option>';
-        [btnEdit, btnDel, kpiStrip, filterBar, batchBar].forEach(el => el && el.classList.add('hidden'));
+        [btnEdit, btnDel, kpiStrip, progressReport, filterBar, batchBar, legendBar].forEach(el => el && el.classList.add('hidden'));
         container.innerHTML = `
           <div class="bg-white rounded-2xl border border-dashed border-[#0B3048]/30 p-8 text-center space-y-3">
             <div class="text-3xl">🏢</div>
@@ -8479,12 +8930,11 @@
 
       const proj = getActiveBulkProject();
       sel.innerHTML = list.map(p => `<option value="${escAttr(p.id)}" ${p.id === proj.id ? 'selected' : ''}>${escHtml(p.code ? `[${p.code}] ` : '')}${escHtml(p.name)} (${p.floors} tầng × ${p.roomsPerFloor} phòng)</option>`).join('');
-      [btnEdit, btnDel, kpiStrip, filterBar, batchBar].forEach(el => el && el.classList.remove('hidden'));
+      [btnEdit, btnDel, kpiStrip, progressReport, filterBar, batchBar, legendBar].forEach(el => el && el.classList.remove('hidden'));
 
       const batchSel = document.getElementById('bulkBatchSizeSelect');
       if (batchSel) batchSel.value = String(proj.batchSize || 5);
 
-      // Populate floor filter preserving selection
       const floorSel = document.getElementById('bulkFloorFilter');
       if (floorSel) {
         const curFloor = floorSel.value || 'ALL';
@@ -8496,7 +8946,6 @@
         floorSel.value = (curFloor !== 'ALL' && Number(curFloor) <= proj.floors) ? curFloor : 'ALL';
       }
 
-      // Render item filter pills
       const items = Array.isArray(proj.items) ? proj.items : [];
       if (activeBulkItemFilter !== 'ALL' && !items.some(it => it.key === activeBulkItemFilter)) {
         activeBulkItemFilter = 'ALL';
@@ -8512,6 +8961,11 @@
         };
         pillBox.innerHTML = mkPill('ALL', `Tất cả (${items.length} loại)`) + items.map(it => mkPill(it.key, `${escHtml(it.name)} (${escHtml(it.key)})`)).join('');
       }
+      const cutSel = document.getElementById('bulkActiveCutItemSelect');
+      if (cutSel) {
+        cutSel.innerHTML = `<option value="ALL">Tất cả hạng mục</option>` + items.map(it => `<option value="${escAttr(it.key)}">${escHtml(it.key)} — ${escHtml(it.name)}</option>`).join('');
+        cutSel.value = activeBulkItemFilter;
+      }
 
       renderBulkMatrix();
     }
@@ -8520,53 +8974,119 @@
       const proj = getActiveBulkProject();
       const container = document.getElementById('bulkMatrixContainer');
       const kpiStrip = document.getElementById('bulkProjKpiStrip');
+      const progressReport = document.getElementById('bulkProjProgressReport');
+      const legendBar = document.getElementById('bulkMatrixLegendBar');
       if (!proj || !container) return;
 
       const items = Array.isArray(proj.items) ? proj.items : [];
       const activeItems = activeBulkItemFilter === 'ALL' ? items : items.filter(it => it.key === activeBulkItemFilter);
+      const isSingleItemMode = activeItems.length === 1;
+      const focusedItem = isSingleItemMode ? activeItems[0] : null;
       const disabledRooms = proj.disabledRooms || {};
       const taskMap = new Map((appState.tasks || []).map(t => [t.code, t]));
 
-      // Compute project KPIs
-      let totalUnits = 0, doneUnits = 0, doingUnits = 0, errUnits = 0, activeRoomsCount = 0;
-      const batchSet = new Set();
-      for (let f = 1; f <= proj.floors; f++) {
-        for (let r = 1; r <= proj.roomsPerFloor; r++) {
-          if (disabledRooms[`${f}-${r}`]) continue;
-          activeRoomsCount++;
-          items.forEach(it => {
-            totalUnits++;
-            const st = getBulkCellEffectiveState(proj, f, r, it.key, taskMap);
-            if (st.batchCode) batchSet.add(st.batchCode);
-            if (st.status === 'done') doneUnits++;
-            else if (st.status === 'doing') doingUnits++;
-            else if (st.status === 'err') errUnits++;
-          });
-        }
-      }
-      const pctDone = totalUnits > 0 ? Math.round((doneUnits / totalUnits) * 100) : 0;
+      const stats = computeBulkProjectStats(proj, taskMap);
+
       if (kpiStrip) {
         kpiStrip.innerHTML = `
           <div class="rounded-xl bg-[#F2F0E9]/80 border border-[#0B3048]/15 p-3">
-            <div class="text-[10px] font-bold uppercase text-[#0B3048]/70">Tổng Quy Mô</div>
-            <div class="text-lg font-extrabold text-[#0B3048]">${totalUnits.toLocaleString('vi-VN')} <span class="text-xs font-semibold">tủ</span></div>
-            <div class="text-[11px] text-slate-600">${proj.floors} tầng • ${activeRoomsCount} căn hoạt động</div>
+            <div class="text-[10px] font-bold uppercase text-[#0B3048]/70">Tổng Quy Mô Thực Tế</div>
+            <div class="text-lg font-extrabold text-[#0B3048]">${stats.totalUnits.toLocaleString('vi-VN')} <span class="text-xs font-semibold">cái/bộ</span></div>
+            <div class="text-[11px] text-slate-600">${proj.floors} tầng • ${stats.activeRoomsCount} căn${stats.removedRoomsCount > 0 ? ` (bỏ ${stats.removedRoomsCount})` : ''}</div>
           </div>
           <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3">
             <div class="text-[10px] font-bold uppercase text-emerald-800">Đã Hoàn Thành</div>
-            <div class="text-lg font-extrabold text-emerald-700">${doneUnits.toLocaleString('vi-VN')} <span class="text-xs font-bold">(${pctDone}%)</span></div>
-            <div class="text-[11px] text-emerald-800">Còn lại ${(totalUnits - doneUnits).toLocaleString('vi-VN')} tủ</div>
+            <div class="text-lg font-extrabold text-emerald-700">${stats.doneUnits.toLocaleString('vi-VN')} <span class="text-xs font-bold">(${stats.pctDone}%)</span></div>
+            <div class="text-[11px] text-emerald-800">Còn ${(stats.totalUnits - stats.doneUnits).toLocaleString('vi-VN')} cái/bộ</div>
           </div>
           <div class="rounded-xl bg-sky-50 border border-sky-200 p-3">
             <div class="text-[10px] font-bold uppercase text-sky-800">Đang SX Theo Lô</div>
-            <div class="text-lg font-extrabold text-sky-700">${doingUnits.toLocaleString('vi-VN')} <span class="text-xs font-semibold">tủ</span></div>
-            <div class="text-[11px] text-sky-800">${batchSet.size} lệnh cắt đã đẩy xưởng</div>
+            <div class="text-lg font-extrabold text-sky-700">${stats.doingUnits.toLocaleString('vi-VN')} <span class="text-xs font-semibold">cái/bộ</span></div>
+            <div class="text-[11px] text-sky-800">${stats.batchCount} lệnh đã đẩy xưởng</div>
           </div>
+          <button type="button" onclick="document.getElementById('bulkStatusFilter').value='hold'; renderBulkMatrix();" class="text-left rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 p-3 transition">
+            <div class="text-[10px] font-bold uppercase text-purple-800">⏸️ Chờ SX (Chưa Cắt)</div>
+            <div class="text-lg font-extrabold text-purple-700">${stats.holdUnits.toLocaleString('vi-VN')} <span class="text-xs font-semibold">cái/bộ</span></div>
+            <div class="text-[11px] text-purple-700">Bấm để rà soát căn chờ</div>
+          </button>
           <button type="button" onclick="document.getElementById('bulkStatusFilter').value='err'; renderBulkMatrix();" class="text-left rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 p-3 transition">
             <div class="text-[10px] font-bold uppercase text-rose-800">Lỗi / Cắt Bổ Sung</div>
-            <div class="text-lg font-extrabold text-rose-700">${errUnits.toLocaleString('vi-VN')} <span class="text-xs font-semibold">tủ</span></div>
-            <div class="text-[11px] text-rose-700">Bấm để lọc nhanh phòng lỗi</div>
+            <div class="text-lg font-extrabold text-rose-700">${stats.errUnits.toLocaleString('vi-VN')} <span class="text-xs font-semibold">cái/bộ</span></div>
+            <div class="text-[11px] text-rose-700">Bấm để lọc phòng lỗi</div>
           </button>`;
+      }
+
+      if (progressReport) {
+        const itemGridCols = stats.perItemList.length <= 2 ? 'sm:grid-cols-2' : (stats.perItemList.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-4');
+        const itemCardsHtml = stats.perItemList.map(it => {
+          const isFocused = activeBulkItemFilter === it.key;
+          const activeStageSummary = Object.entries(it.stageCounts)
+            .slice(0, 2)
+            .map(([k, v]) => `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">${escHtml(k)}: ${v}</span>`)
+            .join(' ');
+          return `
+            <button type="button" onclick="setBulkItemFilter('${escAttr(isFocused ? 'ALL' : it.key)}')" class="text-left rounded-xl p-2.5 transition border ${isFocused ? 'bg-white border-2 border-[#0B3048] shadow-sm ring-2 ring-[#B9F12F]/60' : 'bg-white/90 hover:bg-white border-slate-200 hover:border-[#0B3048]/40'}">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="px-1.5 py-0.5 rounded bg-[#0B3048] text-[#B9F12F] text-[10px] font-extrabold">${escHtml(it.key)}</span>
+                  <span class="text-xs font-extrabold text-[#0B3048] truncate">${escHtml(it.name)}</span>
+                </div>
+                <span class="text-sm font-black ${it.pctDone >= 100 ? 'text-emerald-600' : 'text-[#0B3048]'}">${it.pctDone}%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden flex mb-1.5">
+                <div class="h-full bg-emerald-500 transition-all" style="width:${it.pctDone}%" title="Đã hoàn thành: ${it.pctDone}%"></div>
+                <div class="h-full bg-sky-500 transition-all" style="width:${it.pctDoing}%" title="Đang SX: ${it.pctDoing}%"></div>
+                <div class="h-full bg-purple-500 transition-all" style="width:${it.pctHold}%" title="Chờ SX: ${it.pctHold}%"></div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-600 font-semibold">
+                <span>Xong <b class="text-emerald-700">${it.done}/${it.total}</b></span>
+                <span>Đang SX <b class="text-sky-700">${it.doing}</b></span>
+                ${it.hold > 0 ? `<span>Chờ <b class="text-purple-700">${it.hold}</b></span>` : ''}
+                <span>Còn <b class="text-slate-700">${it.todo}</b></span>
+              </div>
+              ${activeStageSummary ? `<div class="flex flex-wrap gap-1 mt-1.5 pt-1 border-t border-slate-100">${activeStageSummary}</div>` : (isFocused ? '<div class="text-[10px] font-bold text-[#0B3048] mt-1">🎯 Đang chọn cắt mục này (bấm lại để xem tất cả)</div>' : '')}
+            </button>`;
+        }).join('');
+
+        progressReport.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2.5">
+              <span class="text-xs font-extrabold text-[#0B3048] uppercase tracking-wide">📊 Báo Cáo Tiến Độ Hoàn Thành Dự Án</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-black">Tổng: ${stats.pctDone}%</span>
+              <span class="text-xs font-semibold text-slate-600">(${stats.doneUnits.toLocaleString('vi-VN')} / ${stats.totalUnits.toLocaleString('vi-VN')} xong • ${stats.doingUnits.toLocaleString('vi-VN')} đang SX)</span>
+            </div>
+            <button type="button" onclick="copyBulkProgressReport()" class="px-3 py-1 rounded-lg bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-[11px] font-extrabold transition shadow-sm">
+              📋 Copy Báo Cáo Cấp Trên
+            </button>
+          </div>
+          <div class="w-full h-3 rounded-full bg-slate-200 overflow-hidden flex shadow-inner">
+            <div class="h-full bg-emerald-500 transition-all" style="width:${stats.pctDone}%" title="Đã hoàn thành: ${stats.pctDone}%"></div>
+            <div class="h-full bg-sky-500 transition-all" style="width:${stats.pctDoing}%" title="Đang sản xuất: ${stats.pctDoing}%"></div>
+            <div class="h-full bg-purple-500 transition-all" style="width:${stats.pctHold}%" title="Chờ SX: ${stats.pctHold}%"></div>
+          </div>
+          <div class="grid grid-cols-1 ${itemGridCols} gap-2">${itemCardsHtml}</div>`;
+      }
+
+      if (legendBar) {
+        const runningParts = stats.perItemList
+          .filter(it => it.doing > 0)
+          .map(it => `<span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 font-extrabold">${escHtml(it.name)}: ${it.doing} đang SX</span>`);
+        const focusLabel = focusedItem
+          ? `<span class="px-2.5 py-1 rounded-lg bg-[#0B3048] text-[#B9F12F] font-extrabold">🎯 Đang cắt mục: ${escHtml(focusedItem.name)} (${escHtml(focusedItem.key)})</span>`
+          : `<span class="px-2.5 py-1 rounded-lg bg-slate-100 text-[#0B3048] font-extrabold">👁️ Đang xem: Tất cả ${items.length} hạng mục</span>`;
+        legendBar.innerHTML = `
+          <div class="flex flex-wrap items-center gap-2">
+            ${focusLabel}
+            ${runningParts.length ? `<span class="text-slate-500 font-semibold">Xưởng đang chạy:</span> ${runningParts.join('')}` : '<span class="text-slate-400 italic">Chưa có lô nào đang chạy trên xưởng</span>'}
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 text-[11px] font-bold text-slate-600">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-slate-200 border border-slate-400 inline-block"></span>Chưa cắt</span>
+            <span class="inline-flex items-center gap-1 text-sky-700"><span class="w-2.5 h-2.5 rounded bg-sky-500 inline-block"></span>Đang SX</span>
+            <span class="inline-flex items-center gap-1 text-emerald-700"><span class="w-2.5 h-2.5 rounded bg-emerald-500 inline-block"></span>Đã xong</span>
+            <span class="inline-flex items-center gap-1 text-purple-700"><span class="w-2.5 h-2.5 rounded bg-purple-600 inline-block"></span>Chờ SX</span>
+            <span class="inline-flex items-center gap-1 text-rose-700"><span class="w-2.5 h-2.5 rounded bg-rose-600 inline-block"></span>Lỗi/Cắt bù</span>
+            <span class="text-slate-400 font-semibold">• Bấm ⚙️ sửa SL/phòng • Bấm ✕ xóa phòng</span>
+          </div>`;
       }
 
       const floorFilter = document.getElementById('bulkFloorFilter')?.value || 'ALL';
@@ -8576,75 +9096,141 @@
         : [Number(floorFilter)];
 
       const htmlBlocks = floorsToShow.map(f => {
-        let fTotal = 0, fDone = 0, fDoing = 0, fErr = 0;
+        let fTotal = 0, fDone = 0, fDoing = 0, fHold = 0, fErr = 0, fActiveRooms = 0;
+        const fDoingByItem = {};
+        const fRemovedCodes = [];
         const roomCards = [];
         for (let r = 1; r <= proj.roomsPerFloor; r++) {
           const rk = `${f}-${r}`;
-          const isDis = Boolean(disabledRooms[rk]);
           const roomCode = formatBulkRoomCode(proj, f, r);
+          if (disabledRooms[rk]) {
+            fRemovedCodes.push(roomCode);
+            continue;
+          }
+          fActiveRooms++;
           const itemStates = activeItems.map(it => {
-            const st = isDis ? { status: 'disabled', batchCode: '', note: '' } : getBulkCellEffectiveState(proj, f, r, it.key, taskMap);
-            if (!isDis) {
-              fTotal++;
-              if (st.status === 'done') fDone++;
-              else if (st.status === 'doing') fDoing++;
-              else if (st.status === 'err') fErr++;
+            const st = getBulkCellEffectiveState(proj, f, r, it.key, taskMap);
+            const q = st.qty || 0;
+            if (q > 0) {
+              fTotal += q;
+              if (st.status === 'done') fDone += q;
+              else if (st.status === 'doing') {
+                fDoing += q;
+                fDoingByItem[it.key] = (fDoingByItem[it.key] || 0) + q;
+              }
+              else if (st.status === 'hold') fHold += q;
+              else if (st.status === 'err') fErr += q;
             }
             return { it, st };
           });
 
           if (statusFilter !== 'ALL') {
-            if (isDis) continue;
-            if (!itemStates.some(x => x.st.status === statusFilter)) continue;
+            if (!itemStates.some(x => x.st.qty > 0 && x.st.status === statusFilter)) continue;
           }
 
+          const nonZeroItems = itemStates.filter(x => x.st.qty > 0);
           const isSel = selectedBulkRoomKeys.has(rk);
-          const cardCls = isDis
-            ? 'rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-2 opacity-50'
-            : (isSel
-              ? 'rounded-xl border-2 border-[#0B3048] bg-[#B9F12F]/20 p-2 shadow-sm cursor-pointer transition'
-              : 'rounded-xl border border-slate-200 hover:border-[#0B3048]/50 bg-white p-2 cursor-pointer transition');
+          const hasErr = nonZeroItems.some(x => x.st.status === 'err');
+          const hasDoing = nonZeroItems.some(x => x.st.status === 'doing');
+          const hasHold = nonZeroItems.some(x => x.st.status === 'hold');
+          const allDone = nonZeroItems.length > 0 && nonZeroItems.every(x => x.st.status === 'done');
 
-          const pillsHtml = isDis
-            ? '<span class="text-[10px] italic text-slate-400">Bỏ qua</span>'
-            : itemStates.map(({ it, st }) => {
-                const stCls = st.status === 'done'
-                  ? 'bg-emerald-500 text-white'
-                  : (st.status === 'doing'
-                    ? 'bg-sky-500 text-white'
+          let accentBorder = 'border-slate-200 hover:border-[#0B3048]/50 bg-white';
+          if (hasErr) accentBorder = 'border-rose-300 border-l-4 border-l-rose-500 bg-rose-50/40 hover:border-rose-500';
+          else if (hasDoing) accentBorder = 'border-sky-300 border-l-4 border-l-sky-500 bg-sky-50/40 hover:border-sky-500';
+          else if (allDone) accentBorder = 'border-emerald-300 border-l-4 border-l-emerald-500 bg-emerald-50/35 hover:border-emerald-500';
+          else if (hasHold) accentBorder = 'border-purple-300 border-l-4 border-l-purple-500 bg-purple-50/35 hover:border-purple-500';
+
+          const cardCls = isSel
+            ? 'rounded-xl border-2 border-[#0B3048] bg-[#B9F12F]/25 p-2 shadow-sm cursor-pointer transition'
+            : `rounded-xl border ${accentBorder} p-2 cursor-pointer transition`;
+
+          let bodyHtml = '';
+          if (isSingleItemMode) {
+            const { it, st } = itemStates[0];
+            if (st.qty === 0) {
+              bodyHtml = '<div class="text-[10px] italic text-slate-400">Không có (SL: 0)</div>';
+            } else {
+              const badgeCls = st.status === 'done'
+                ? 'bg-emerald-500 text-white'
+                : (st.status === 'doing'
+                  ? 'bg-sky-600 text-white'
+                  : (st.status === 'hold'
+                    ? 'bg-purple-600 text-white'
                     : (st.status === 'err'
                       ? 'bg-rose-600 text-white'
-                      : 'bg-slate-100 text-slate-600 border border-slate-300'));
-                const tip = `${it.name}: ${st.status === 'done' ? 'Hoàn thành' : st.status === 'doing' ? 'Đang SX' : st.status === 'err' ? 'Lỗi/Bổ sung' : 'Chưa cắt'}${st.batchCode ? ' • Lệnh ' + st.batchCode : ''}${st.note ? ' • ' + st.note : ''}`;
-                return `<span title="${escAttr(tip)}" class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${stCls}">${escHtml(it.key)}${st.status === 'err' ? '!' : ''}</span>`;
-              }).join('');
+                      : 'bg-slate-100 text-slate-600 border border-slate-300')));
+              const batchShort = formatBulkBatchShort(st.batchCode);
+              const tip = `${it.name} (SL: ${st.qty}): ${st.workLabel}${st.batchCode ? ' • Lệnh ' + st.batchCode : ''}${st.note ? ' • ' + st.note : ''}`;
+              bodyHtml = `
+                <div title="${escAttr(tip)}" class="space-y-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold truncate ${badgeCls}">${escHtml(st.workShort)}</span>
+                    ${st.qty > 1 ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black shrink-0">×${st.qty}</span>` : ''}
+                  </div>
+                  ${batchShort ? `<div class="text-[9px] font-bold text-sky-800 truncate">Lệnh: ${escHtml(batchShort)}</div>` : (st.note ? `<div class="text-[9px] font-semibold text-slate-500 truncate">${escHtml(st.note)}</div>` : '')}
+                </div>`;
+            }
+          } else {
+            const pillsHtml = itemStates.map(({ it, st }) => {
+              if (st.qty === 0) {
+                return `<span title="${escAttr(it.name)}: Không có (SL: 0)" class="px-1 py-0.5 rounded text-[9px] font-semibold bg-slate-50 text-slate-300 line-through">${escHtml(it.key)}</span>`;
+              }
+              const stCls = st.status === 'done'
+                ? 'bg-emerald-500 text-white'
+                : (st.status === 'doing'
+                  ? 'bg-sky-600 text-white'
+                  : (st.status === 'hold'
+                    ? 'bg-purple-600 text-white'
+                    : (st.status === 'err'
+                      ? 'bg-rose-600 text-white'
+                      : 'bg-slate-100 text-slate-600 border border-slate-300')));
+              const tip = `${it.name} (SL: ${st.qty}): ${st.workLabel}${st.batchCode ? ' • Lệnh ' + st.batchCode : ''}${st.note ? ' • ' + st.note : ''}`;
+              const qtyTag = st.qty > 1 ? `×${st.qty}` : '';
+              const mark = st.status === 'done' ? '✓' : (st.status === 'doing' ? '⚙' : (st.status === 'err' ? '!' : (st.status === 'hold' ? '⏸' : '')));
+              return `<span title="${escAttr(tip)}" class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ${stCls}">${escHtml(it.key)}${qtyTag}${mark}</span>`;
+            }).join('');
+            const activeWorks = nonZeroItems
+              .filter(x => x.st.status === 'doing' || x.st.status === 'err')
+              .map(x => `${x.it.key}${x.st.qty > 1 ? '×' + x.st.qty : ''}: ${x.st.workShort}${x.st.batchCode ? ' (' + formatBulkBatchShort(x.st.batchCode) + ')' : ''}`);
+            bodyHtml = `
+              <div class="flex flex-wrap gap-1">${pillsHtml}</div>
+              ${activeWorks.length ? `<div class="mt-1 pt-1 border-t border-slate-200/70 text-[9px] font-bold text-sky-900 truncate" title="${escAttr(activeWorks.join(' | '))}">${escHtml(activeWorks[0])}</div>` : ''}`;
+          }
 
           roomCards.push(`
             <div onclick="toggleBulkRoomSelect(${f}, ${r})" class="${cardCls}">
-              <div class="flex items-center justify-between gap-1 mb-1.5">
+              <div class="flex items-center justify-between gap-1 mb-1">
                 <span class="text-xs font-extrabold text-[#0B3048]">${escHtml(roomCode)}</span>
-                <button type="button" onclick="event.stopPropagation(); openBulkRoomDetailModal(${f}, ${r})" title="Chi tiết / Báo lỗi phòng ${escAttr(roomCode)}" class="text-[11px] px-1 rounded hover:bg-slate-200 text-slate-500">⚙️</button>
+                <div class="flex items-center gap-0.5">
+                  <button type="button" onclick="event.stopPropagation(); openBulkRoomDetailModal(${f}, ${r})" title="Chỉnh SL hạng mục / Trạng thái phòng ${escAttr(roomCode)}" class="text-[11px] px-1 rounded hover:bg-slate-200 text-slate-500">⚙️</button>
+                  <button type="button" onclick="event.stopPropagation(); deleteBulkRoomFromMatrix(${f}, ${r})" title="Xóa phòng ${escAttr(roomCode)} (không thi công nội thất)" class="text-[11px] px-1 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-600 font-extrabold">✕</button>
+                </div>
               </div>
-              <div class="flex flex-wrap gap-1">${pillsHtml}</div>
+              ${bodyHtml}
             </div>`);
         }
 
         const fPct = fTotal > 0 ? Math.round((fDone / fTotal) * 100) : 0;
+        const fDoingDetail = Object.entries(fDoingByItem).map(([k, v]) => `${v} ${k}`).join(', ');
         const isOpen = floorFilter !== 'ALL' || statusFilter !== 'ALL' || expandedBulkFloors.has(f);
+        const batchBtnLabel = focusedItem ? `⚡ Chọn ${proj.batchSize || 5} căn (${escHtml(focusedItem.key)})` : `⚡ Chọn ${proj.batchSize || 5} căn tiếp theo`;
         return `
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div onclick="toggleBulkFloorExpand(${f})" class="px-4 py-2.5 bg-[#F2F0E9]/70 hover:bg-[#F2F0E9] border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 cursor-pointer">
-              <div class="flex items-center gap-2.5">
-                <span class="text-xs font-extrabold text-[#0B3048]">${isOpen ? '▾' : '▸'} Tầng ${String(f).padStart(2, '0')}</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-extrabold text-[#0B3048]">${isOpen ? '▾' : '▸'} Tầng ${String(f).padStart(2, '0')} <span class="font-semibold text-slate-500">(${fActiveRooms} căn)</span></span>
                 <div class="w-24 h-2 rounded-full bg-slate-200 overflow-hidden">
                   <div class="h-full bg-emerald-500 transition-all" style="width:${fPct}%"></div>
                 </div>
-                <span class="text-[11px] font-bold text-slate-700">${fDone}/${fTotal} tủ (${fPct}%)</span>
-                ${fDoing > 0 ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">${fDoing} đang SX</span>` : ''}
+                <span class="text-[11px] font-bold text-slate-700">${fDone}/${fTotal} (${fPct}%)</span>
+                ${fDoing > 0 ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 text-[10px] font-bold">⚙️ Đang SX: ${escHtml(fDoingDetail || fDoing)}</span>` : ''}
+                ${fHold > 0 ? `<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-bold">⏸️ ${fHold} chờ SX</span>` : ''}
                 ${fErr > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">🔴 ${fErr} lỗi</span>` : ''}
+                ${fRemovedCodes.length > 0 ? `<button type="button" onclick="event.stopPropagation(); restoreRemovedRoomsOnFloor(${f})" title="Đã bỏ: ${escAttr(fRemovedCodes.join(', '))}" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-amber-100 text-slate-700 hover:text-amber-900 text-[10px] font-bold transition">🗑️ Đã bỏ ${fRemovedCodes.length} căn (Khôi phục)</button>` : ''}
               </div>
               <button type="button" onclick="event.stopPropagation(); selectNextBulkBatch(${f})" class="px-2.5 py-1 rounded-lg bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-[11px] font-bold transition">
-                ⚡ Chọn ${proj.batchSize || 5} căn tiếp theo
+                ${batchBtnLabel}
               </button>
             </div>
             ${isOpen ? `<div class="p-3 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-2">${roomCards.length ? roomCards.join('') : '<div class="col-span-full text-center text-xs text-slate-400 py-3">Không có phòng nào khớp bộ lọc ở tầng này.</div>'}</div>` : ''}
@@ -8696,7 +9282,7 @@
           const rk = `${f}-${r}`;
           if (disabledRooms[rk]) continue;
           const st = getBulkCellEffectiveState(proj, f, r, targetItemKey, taskMap);
-          if (st.status === 'todo') {
+          if (st.qty > 0 && st.status === 'todo') {
             selectedBulkRoomKeys.add(rk);
             if (!pickedFloor) pickedFloor = f;
             if (selectedBulkRoomKeys.size >= batchSize) break;
@@ -8725,18 +9311,93 @@
       }
       const items = Array.isArray(proj.items) ? proj.items : [];
       const activeItems = activeBulkItemFilter === 'ALL' ? items : items.filter(it => it.key === activeBulkItemFilter);
-      const totalBoards = Math.round(count * activeItems.reduce((s, it) => s + parseMaterialNumber(it.boardPerUnit), 0) * 100) / 100;
-      const totalEdge = Math.round(count * activeItems.reduce((s, it) => s + parseMaterialNumber(it.edgePerUnit), 0) * 100) / 100;
-      const codes = Array.from(selectedBulkRoomKeys).sort((a, b) => {
+      const sortedKeys = Array.from(selectedBulkRoomKeys).sort((a, b) => {
         const [fa, ra] = a.split('-').map(Number);
         const [fb, rb] = b.split('-').map(Number);
         return fa !== fb ? fa - fb : ra - rb;
-      }).map(k => {
+      });
+      let totalUnits = 0, totalBoards = 0, totalEdge = 0;
+      sortedKeys.forEach(rk => {
+        const [f, r] = rk.split('-').map(Number);
+        activeItems.forEach(it => {
+          const q = getBulkCellQty(proj, f, r, it);
+          if (q <= 0) return;
+          totalUnits += q;
+          totalBoards += q * parseMaterialNumber(it.boardPerUnit);
+          totalEdge += q * parseMaterialNumber(it.edgePerUnit);
+        });
+      });
+      totalBoards = Math.round(totalBoards * 100) / 100;
+      totalEdge = Math.round(totalEdge * 100) / 100;
+      const codes = sortedKeys.map(k => {
         const [f, r] = k.split('-').map(Number);
         return formatBulkRoomCode(proj, f, r);
       });
       const previewCodes = codes.length <= 5 ? codes.join(', ') : `${codes[0]}…${codes[codes.length - 1]}`;
-      infoEl.textContent = `Đã chọn ${count} căn (${previewCodes}) • ${totalBoards} tấm • ${totalEdge} md`;
+      const itemLabel = activeItems.length === 1 ? `[${activeItems[0].key}] ` : '';
+      infoEl.textContent = `${itemLabel}${count} căn (${previewCodes}) • ${totalUnits} cái/bộ • ${totalBoards} tấm • ${totalEdge} md`;
+    }
+
+    function togglePushBatchItem(itemKey) {
+      if (pushBatchSelectedItemKeys.has(itemKey)) {
+        if (pushBatchSelectedItemKeys.size <= 1) {
+          showToast('Phải chọn ít nhất 1 hạng mục để đẩy lệnh cắt!', 'warning');
+          return;
+        }
+        pushBatchSelectedItemKeys.delete(itemKey);
+      } else {
+        pushBatchSelectedItemKeys.add(itemKey);
+      }
+      renderPushBatchItemPickerAndSummary();
+    }
+
+    function renderPushBatchItemPickerAndSummary() {
+      const proj = getActiveBulkProject();
+      if (!proj) return;
+      const items = Array.isArray(proj.items) ? proj.items : [];
+      const picker = document.getElementById('pushBatchItemPicker');
+      if (picker) {
+        picker.innerHTML = items.map(it => {
+          const checked = pushBatchSelectedItemKeys.has(it.key);
+          const cls = checked
+            ? 'px-3 py-1.5 rounded-lg text-xs font-extrabold bg-[#0B3048] text-[#B9F12F] border border-[#0B3048] shadow-sm transition'
+            : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-600 border border-slate-300 hover:border-[#0B3048]/50 transition';
+          return `<button type="button" onclick="togglePushBatchItem('${escAttr(it.key)}')" class="${cls}">${checked ? '✓ ' : '+ '}${escHtml(it.name)} (${escHtml(it.key)})</button>`;
+        }).join('');
+      }
+
+      const roomsSorted = Array.from(selectedBulkRoomKeys).sort((a, b) => {
+        const [fa, ra] = a.split('-').map(Number);
+        const [fb, rb] = b.split('-').map(Number);
+        return fa !== fb ? fa - fb : ra - rb;
+      });
+      const selectedItems = items.filter(it => pushBatchSelectedItemKeys.has(it.key));
+      const n = roomsSorted.length;
+      let totalUnits = 0, totalBoards = 0, totalEdge = 0;
+      const itemBreakdown = selectedItems.map(it => {
+        let u = 0;
+        roomsSorted.forEach(rk => {
+          const [f, r] = rk.split('-').map(Number);
+          u += getBulkCellQty(proj, f, r, it);
+        });
+        totalUnits += u;
+        totalBoards += u * parseMaterialNumber(it.boardPerUnit);
+        totalEdge += u * parseMaterialNumber(it.edgePerUnit);
+        return `${it.name} (${u} cái/bộ)`;
+      });
+      totalBoards = Math.round(totalBoards * 100) / 100;
+      totalEdge = Math.round(totalEdge * 100) / 100;
+      const rolls = (totalEdge / 100).toFixed(2);
+      const roomCodes = roomsSorted.map(k => {
+        const [f, r] = k.split('-').map(Number);
+        return formatBulkRoomCode(proj, f, r);
+      });
+
+      document.getElementById('pushBatchSubtitle').textContent = `Dự án ${proj.name} • ${selectedItems.map(it => it.name).join(' + ')}`;
+      document.getElementById('pushBatchSummaryBox').innerHTML = `
+        <div><b>Phạm vi lô:</b> <span class="text-[#0B3048] font-extrabold">${n} căn • ${totalUnits} cái/bộ</span> (${escHtml(roomCodes.join(', '))})</div>
+        <div><b>Hạng mục đẩy cắt (${selectedItems.length} lệnh):</b> <span class="font-bold text-indigo-800">${escHtml(itemBreakdown.join(', '))}</span></div>
+        <div><b>Khối lượng định mức tự nhân theo SL thực tế:</b> 📐 <b>${totalBoards} tấm</b> • 🎞️ <b>${totalEdge} md (${rolls} cuộn chỉ)</b></div>`;
     }
 
     function openPushBulkBatchModal() {
@@ -8744,33 +9405,18 @@
       const proj = getActiveBulkProject();
       if (!proj) return;
       if (selectedBulkRoomKeys.size === 0) {
-        showToast('Hãy chọn 4–5 căn (hoặc bấm "⚡ Chọn nhanh lô tiếp theo") trước khi đẩy Lệnh SX!', 'warning');
+        showToast('Hãy chọn các căn cần cắt (hoặc bấm "⚡ Chọn nhanh lô tiếp theo") trước khi đẩy Lệnh SX!', 'warning');
         return;
       }
       const items = Array.isArray(proj.items) ? proj.items : [];
-      const targetItem = activeBulkItemFilter !== 'ALL' ? items.find(it => it.key === activeBulkItemFilter) : (items.length === 1 ? items[0] : null);
-      if (!targetItem) {
-        showToast('Vui lòng chọn 1 hạng mục cụ thể (VD: Tủ bếp, Tủ áo hoặc Tủ giày) trên thanh lọc để đẩy lệnh cắt!', 'warning');
-        return;
+      if (!items.length) return;
+      pushBatchSelectedItemKeys = new Set();
+      if (activeBulkItemFilter !== 'ALL' && items.some(it => it.key === activeBulkItemFilter)) {
+        pushBatchSelectedItemKeys.add(activeBulkItemFilter);
+      } else {
+        pushBatchSelectedItemKeys.add(items[0].key);
       }
-      const roomsSorted = Array.from(selectedBulkRoomKeys).sort((a, b) => {
-        const [fa, ra] = a.split('-').map(Number);
-        const [fb, rb] = b.split('-').map(Number);
-        return fa !== fb ? fa - fb : ra - rb;
-      });
-      const roomCodes = roomsSorted.map(k => {
-        const [f, r] = k.split('-').map(Number);
-        return formatBulkRoomCode(proj, f, r);
-      });
-      const n = roomsSorted.length;
-      const boards = Math.round(n * parseMaterialNumber(targetItem.boardPerUnit) * 100) / 100;
-      const edge = Math.round(n * parseMaterialNumber(targetItem.edgePerUnit) * 100) / 100;
-      const rolls = (edge / 100).toFixed(2);
-      document.getElementById('pushBatchSubtitle').textContent = `Dự án ${proj.name} • Hạng mục: ${targetItem.name}`;
-      document.getElementById('pushBatchSummaryBox').innerHTML = `
-        <div><b>Số lượng lô:</b> <span class="text-[#0B3048] font-extrabold">${n} căn</span> (${escHtml(roomCodes.join(', '))})</div>
-        <div><b>Hạng mục:</b> <span class="font-bold text-indigo-800">${escHtml(targetItem.name)} (${escHtml(targetItem.key)})</span></div>
-        <div><b>Định mức vật tư tự nhân:</b> 🧱 ${escHtml(targetItem.materialCode || 'Chưa khai báo mã VT')} • <b>${boards} tấm</b> • <b>${edge} md (${rolls} cuộn)</b></div>`;
+      renderPushBatchItemPickerAndSummary();
       const stEl = document.getElementById('pushBatchStart');
       const dlEl = document.getElementById('pushBatchDeadline');
       if (stEl) stEl.value = refDate || '';
@@ -8789,35 +9435,18 @@
       const proj = getActiveBulkProject();
       if (!proj || selectedBulkRoomKeys.size === 0) return;
       const items = Array.isArray(proj.items) ? proj.items : [];
-      const targetItem = activeBulkItemFilter !== 'ALL' ? items.find(it => it.key === activeBulkItemFilter) : items[0];
-      if (!targetItem) return;
+      const selectedItems = items.filter(it => pushBatchSelectedItemKeys.has(it.key));
+      if (!selectedItems.length) {
+        showToast('Vui lòng chọn ít nhất 1 hạng mục cắt!', 'warning');
+        return;
+      }
 
       const roomsSorted = Array.from(selectedBulkRoomKeys).sort((a, b) => {
         const [fa, ra] = a.split('-').map(Number);
         const [fb, rb] = b.split('-').map(Number);
         return fa !== fb ? fa - fb : ra - rb;
       });
-      const roomCodes = roomsSorted.map(k => {
-        const [f, r] = k.split('-').map(Number);
-        return formatBulkRoomCode(proj, f, r);
-      });
       const firstFloor = Number(roomsSorted[0].split('-')[0]);
-      const prefixCode = `${proj.code || 'DA'}-T${String(firstFloor).padStart(2, '0')}-${targetItem.key}`;
-      let seq = 1;
-      let batchCode = `${prefixCode}-L${String(seq).padStart(2, '0')}`;
-      while ((appState.tasks || []).some(t => t.code === batchCode)) {
-        seq++;
-        batchCode = `${prefixCode}-L${String(seq).padStart(2, '0')}`;
-      }
-
-      const n = roomsSorted.length;
-      const boards = Math.round(n * parseMaterialNumber(targetItem.boardPerUnit) * 100) / 100;
-      const edge = Math.round(n * parseMaterialNumber(targetItem.edgePerUnit) * 100) / 100;
-      const bomFields = buildBomFieldsFromList([{
-        code: targetItem.materialCode || targetItem.name,
-        boardQty: boards,
-        edgeMeters: edge
-      }]);
       const targetDept = document.getElementById('pushBatchDept')?.value || 'san-xuat';
       const isDirectProd = targetDept === 'san-xuat';
       const startDate = document.getElementById('pushBatchStart')?.value || refDate;
@@ -8825,44 +9454,95 @@
       const extraNote = (document.getElementById('pushBatchNote')?.value || '').trim();
       const nowLocal = getLocalDateTimeNow();
 
-      const newTask = {
-        code: batchCode,
-        title: `${targetItem.name} • Lô ${n} căn (${roomCodes[0]}–${roomCodes[roomCodes.length - 1]})`,
-        customer: proj.name,
-        startDate, deadline, deadlineTime: '17:00', isUrgent: false, actualDoneDate: '',
-        sentToProd: isDirectProd, _localUnsyncedNew: true,
-        overallDesc: `Lô cắt hàng loạt (${n} căn): ${roomCodes.join(', ')}`,
-        overallNote: extraNote || (isDirectProd ? 'Đẩy thẳng SX từ Ma trận Tầng × Phòng' : 'Đẩy qua Thiết Kế từ Ma trận Tầng × Phòng'),
-        designStaff: isDirectProd ? '' : (appState.catalogs?.designStaff?.[0] || ''),
-        designStatus: isDirectProd ? 'Không thực hiện' : 'Đang thực hiện',
-        designStart: isDirectProd ? '' : startDate,
-        designEnd: '',
-        designDesc: `Lô ${n} căn: ${roomCodes.join(', ')}`,
-        designNote: extraNote,
-        ...bomFields,
-        machineAllocations: {},
-        prodStaff: isDirectProd ? (appState.catalogs?.prodStaff?.[0] || '') : '',
-        prodMachine: '',
-        stageCut: 'Chưa thực hiện', stageEdge: 'Chưa thực hiện', stageDrill: 'Chưa thực hiện', stageHandover: 'Chưa thực hiện',
-        prodDesc: `Lô ${n} căn: ${roomCodes.join(', ')}`,
-        prodNote: extraNote,
-        transferToProdAt: isDirectProd ? nowLocal : ''
-      };
-
       proj.cells = proj.cells || {};
-      roomsSorted.forEach(rk => {
-        const ck = `${rk}-${targetItem.key}`;
-        proj.cells[ck] = { s: 'doing', b: batchCode, n: extraNote };
+      const createdCodes = [];
+      let totalBoardsAll = 0;
+
+      selectedItems.forEach(targetItem => {
+        const activeRoomsForItem = [];
+        let itemUnits = 0;
+        roomsSorted.forEach(rk => {
+          const [f, r] = rk.split('-').map(Number);
+          const q = getBulkCellQty(proj, f, r, targetItem);
+          if (q > 0) {
+            const code = formatBulkRoomCode(proj, f, r);
+            activeRoomsForItem.push({ rk, code, q, label: q > 1 ? `${code}(×${q})` : code });
+            itemUnits += q;
+          }
+        });
+        if (!activeRoomsForItem.length || itemUnits <= 0) return;
+
+        const prefixCode = `${proj.code || 'DA'}-T${String(firstFloor).padStart(2, '0')}-${targetItem.key}`;
+        let seq = 1;
+        let batchCode = `${prefixCode}-L${String(seq).padStart(2, '0')}`;
+        while ((appState.tasks || []).some(t => t.code === batchCode)) {
+          seq++;
+          batchCode = `${prefixCode}-L${String(seq).padStart(2, '0')}`;
+        }
+
+        const boards = Math.round(itemUnits * parseMaterialNumber(targetItem.boardPerUnit) * 100) / 100;
+        const edge = Math.round(itemUnits * parseMaterialNumber(targetItem.edgePerUnit) * 100) / 100;
+        totalBoardsAll = Math.round((totalBoardsAll + boards) * 100) / 100;
+        const bomFields = buildBomFieldsFromList([{
+          code: targetItem.materialCode || targetItem.name,
+          boardQty: boards,
+          edgeMeters: edge
+        }]);
+        const roomListStr = activeRoomsForItem.map(x => x.label).join(', ');
+        const rangeStr = activeRoomsForItem.length === 1
+          ? activeRoomsForItem[0].code
+          : `${activeRoomsForItem[0].code}–${activeRoomsForItem[activeRoomsForItem.length - 1].code}`;
+        const unitLabel = itemUnits !== activeRoomsForItem.length
+          ? `${activeRoomsForItem.length} căn / ${itemUnits} cái`
+          : `${activeRoomsForItem.length} căn`;
+
+        const newTask = {
+          code: batchCode,
+          title: `${targetItem.name} • Lô ${unitLabel} (${rangeStr})`,
+          customer: proj.name,
+          startDate, deadline, deadlineTime: '17:00', isUrgent: false, actualDoneDate: '',
+          sentToProd: isDirectProd, _localUnsyncedNew: true,
+          overallDesc: `Lô cắt hàng loạt (${unitLabel}): ${roomListStr}`,
+          overallNote: extraNote || (isDirectProd ? 'Đẩy thẳng SX từ Ma trận Tầng × Phòng' : 'Đẩy qua Thiết Kế từ Ma trận Tầng × Phòng'),
+          designStaff: isDirectProd ? '' : (appState.catalogs?.designStaff?.[0] || ''),
+          designStatus: isDirectProd ? 'Không thực hiện' : 'Đang thực hiện',
+          designStart: isDirectProd ? '' : startDate,
+          designEnd: '',
+          designDesc: `Lô ${unitLabel}: ${roomListStr}`,
+          designNote: extraNote,
+          ...bomFields,
+          machineAllocations: {},
+          prodStaff: isDirectProd ? (appState.catalogs?.prodStaff?.[0] || '') : '',
+          prodMachine: '',
+          stageCut: 'Chưa thực hiện', stageEdge: 'Chưa thực hiện', stageDrill: 'Chưa thực hiện', stageHandover: 'Chưa thực hiện',
+          prodDesc: `Lô ${unitLabel}: ${roomListStr}`,
+          prodNote: extraNote,
+          transferToProdAt: isDirectProd ? nowLocal : ''
+        };
+
+        activeRoomsForItem.forEach(rm => {
+          const ck = `${rm.rk}-${targetItem.key}`;
+          const prev = proj.cells[ck] || {};
+          const nextCell = { s: 'doing', b: batchCode, n: extraNote };
+          if (prev.q !== undefined) nextCell.q = prev.q;
+          proj.cells[ck] = nextCell;
+        });
+
+        appState.tasks.push(newTask);
+        createdCodes.push(batchCode);
+        pushTaskToSheet(newTask, false);
       });
 
-      appState.tasks.push(newTask);
       selectedBulkRoomKeys.clear();
       closePushBulkBatchModal();
       populateTaskSelector();
       refreshAllViews();
-      pushTaskToSheet(newTask, false);
       persistBulkProjectToSheet(proj, true);
-      showToast(`🏭 Đã tạo Lệnh SX ${batchCode} (${n} căn: ${roomCodes.join(', ')}) — ${boards} tấm!`);
+      if (createdCodes.length) {
+        showToast(`🏭 Đã tạo ${createdCodes.length} Lệnh SX (${createdCodes.join(', ')}) — ${totalBoardsAll} tấm!`);
+      } else {
+        showToast('Các phòng đã chọn đều có SL = 0 cho hạng mục này nên không tạo lệnh cắt.', 'warning');
+      }
     }
 
     function applyBulkQuickStatus(newStatus) {
@@ -8874,16 +9554,20 @@
       }
       const items = Array.isArray(proj.items) ? proj.items : [];
       const activeItems = activeBulkItemFilter === 'ALL' ? items : items.filter(it => it.key === activeBulkItemFilter);
-      let errNote = '';
+      let statusNote = '';
       if (newStatus === 'err') {
-        errNote = prompt('Nhập ghi chú lỗi / yêu cầu cắt bổ sung cho các căn đã chọn (tùy chọn):', 'Cắt bổ sung') || 'Cắt bổ sung';
+        statusNote = prompt('Nhập ghi chú lỗi / yêu cầu cắt bổ sung cho các căn đã chọn (tùy chọn):', 'Cắt bổ sung') || 'Cắt bổ sung';
+      } else if (newStatus === 'hold') {
+        statusNote = prompt('Nhập lý do tạm chờ chưa sản xuất (VD: Chờ chốt bản vẽ / Vướng hiện trường):', 'Chờ chốt thiết kế') || 'Tạm chờ SX';
       }
       proj.cells = proj.cells || {};
       selectedBulkRoomKeys.forEach(rk => {
         activeItems.forEach(it => {
           const ck = `${rk}-${it.key}`;
           const prev = proj.cells[ck] || {};
-          proj.cells[ck] = { s: newStatus, b: prev.b || '', n: newStatus === 'err' ? errNote : (prev.n || '') };
+          const nextCell = { s: newStatus, b: prev.b || '', n: (newStatus === 'err' || newStatus === 'hold') ? statusNote : (prev.n || '') };
+          if (prev.q !== undefined) nextCell.q = prev.q;
+          proj.cells[ck] = nextCell;
         });
       });
       const cnt = selectedBulkRoomKeys.size;
@@ -8906,11 +9590,11 @@
       document.getElementById('bpCfgBatchSize').value = String(proj ? (proj.batchSize || 5) : 5);
       document.getElementById('bpCfgPrefix').value = proj ? (proj.roomPrefix || 'P') : 'P';
       bulkCfgItemsDraft = proj && Array.isArray(proj.items) && proj.items.length
-        ? proj.items.map(x => ({ ...x }))
+        ? proj.items.map(x => ({ ...x, qtyPerRoom: getBulkItemDefaultQty(x) }))
         : [
-            { key: 'TB', name: 'Tủ bếp', materialCode: 'MDF 17mm', boardPerUnit: 8, edgePerUnit: 45 },
-            { key: 'TA', name: 'Tủ áo', materialCode: 'MDF 17mm', boardPerUnit: 10, edgePerUnit: 55 },
-            { key: 'TG', name: 'Tủ giày', materialCode: 'MDF 17mm', boardPerUnit: 3, edgePerUnit: 18 }
+            { key: 'TB', name: 'Tủ bếp', qtyPerRoom: 1, boardPerUnit: 8, edgePerUnit: 45 },
+            { key: 'TA', name: 'Tủ áo', qtyPerRoom: 1, boardPerUnit: 10, edgePerUnit: 55 },
+            { key: 'TG', name: 'Tủ giày', qtyPerRoom: 1, boardPerUnit: 3, edgePerUnit: 18 }
           ];
       renderBulkConfigItemsList();
       document.getElementById('modalBulkProjectConfig')?.classList.remove('hidden');
@@ -8923,13 +9607,31 @@
     function renderBulkConfigItemsList() {
       const box = document.getElementById('bpCfgItemsList');
       if (!box) return;
-      box.innerHTML = bulkCfgItemsDraft.map((it, idx) => `
+      const headerRow = `
+        <div class="grid grid-cols-12 gap-1.5 px-1.5 text-[10px] font-bold uppercase text-slate-500">
+          <div class="col-span-2">Mã</div>
+          <div class="col-span-3">Tên hạng mục</div>
+          <div class="col-span-2 text-center">SL / phòng</div>
+          <div class="col-span-2 text-right">Tấm / cái</div>
+          <div class="col-span-2 text-right">Chỉ (md) / cái</div>
+          <div class="col-span-1"></div>
+        </div>`;
+      box.innerHTML = headerRow + bulkCfgItemsDraft.map((it, idx) => `
         <div class="grid grid-cols-12 gap-1.5 items-center bg-white border border-slate-200 rounded-lg p-1.5 text-xs">
           <input type="text" value="${escAttr(it.key || '')}" placeholder="Mã (TB)" oninput="bulkCfgItemsDraft[${idx}].key=this.value.toUpperCase().trim(); updateBulkConfigPreview()" class="col-span-2 rounded border border-slate-300 px-2 py-1 font-extrabold uppercase text-[#0B3048]" />
-          <input type="text" value="${escAttr(it.name || '')}" placeholder="Tên hạng mục" oninput="bulkCfgItemsDraft[${idx}].name=this.value; updateBulkConfigPreview()" class="col-span-3 rounded border border-slate-300 px-2 py-1 font-semibold" />
-          <input type="text" value="${escAttr(it.materialCode || '')}" placeholder="Mã vật liệu" oninput="bulkCfgItemsDraft[${idx}].materialCode=this.value" class="col-span-3 rounded border border-slate-300 px-2 py-1" />
-          <input type="number" min="0" step="any" value="${it.boardPerUnit || ''}" placeholder="Tấm/căn" oninput="bulkCfgItemsDraft[${idx}].boardPerUnit=parseMaterialNumber(this.value); updateBulkConfigPreview()" class="col-span-2 rounded border border-sky-300 px-1.5 py-1 text-right font-bold" title="SL tấm / 1 căn" />
-          <input type="number" min="0" step="any" value="${it.edgePerUnit || ''}" placeholder="md/căn" oninput="bulkCfgItemsDraft[${idx}].edgePerUnit=parseMaterialNumber(this.value); updateBulkConfigPreview()" class="col-span-1 rounded border border-amber-300 px-1 py-1 text-right font-bold" title="Nẹp chỉ (md) / 1 căn" />
+          <input type="text" value="${escAttr(it.name || '')}" placeholder="Tên (VD: Tủ áo, Giường)" oninput="bulkCfgItemsDraft[${idx}].name=this.value; updateBulkConfigPreview()" class="col-span-3 rounded border border-slate-300 px-2 py-1 font-semibold" />
+          <div class="col-span-2 flex items-center gap-1">
+            <input type="number" min="0" max="50" step="1" value="${getBulkItemDefaultQty(it)}" oninput="bulkCfgItemsDraft[${idx}].qtyPerRoom=Math.max(0, parseInt(this.value, 10) || 0); updateBulkConfigPreview()" class="w-full rounded border border-emerald-400 bg-emerald-50/40 px-1.5 py-1 text-center font-extrabold text-emerald-900" title="Số lượng mặc định mỗi phòng (mặc định 1, nhập 2 nếu phòng có 2 tủ áo / 2 giường)" />
+            <span class="text-[10px] text-slate-400">cái</span>
+          </div>
+          <div class="col-span-2 flex items-center gap-1">
+            <input type="number" min="0" step="any" value="${it.boardPerUnit || ''}" placeholder="Tấm" oninput="bulkCfgItemsDraft[${idx}].boardPerUnit=parseMaterialNumber(this.value); updateBulkConfigPreview()" class="w-full rounded border border-sky-300 px-1.5 py-1 text-right font-bold" title="SL tấm / 1 cái" />
+            <span class="text-[10px] text-slate-400">tấm</span>
+          </div>
+          <div class="col-span-2 flex items-center gap-1">
+            <input type="number" min="0" step="any" value="${it.edgePerUnit || ''}" placeholder="md" oninput="bulkCfgItemsDraft[${idx}].edgePerUnit=parseMaterialNumber(this.value); updateBulkConfigPreview()" class="w-full rounded border border-amber-300 px-1.5 py-1 text-right font-bold" title="Nẹp chỉ (md) / 1 cái" />
+            <span class="text-[10px] text-slate-400">md</span>
+          </div>
           <div class="col-span-1 text-right">
             ${bulkCfgItemsDraft.length > 1 ? `<button type="button" onclick="bulkCfgItemsDraft.splice(${idx},1); renderBulkConfigItemsList();" class="px-1.5 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">✕</button>` : ''}
           </div>
@@ -8938,7 +9640,7 @@
     }
 
     function addBulkConfigItemRow() {
-      bulkCfgItemsDraft.push({ key: `HM${bulkCfgItemsDraft.length + 1}`, name: '', materialCode: '', boardPerUnit: 0, edgePerUnit: 0 });
+      bulkCfgItemsDraft.push({ key: `HM${bulkCfgItemsDraft.length + 1}`, name: '', qtyPerRoom: 1, boardPerUnit: 0, edgePerUnit: 0 });
       renderBulkConfigItemsList();
     }
 
@@ -8948,11 +9650,12 @@
       const batchSize = Math.max(1, Number(document.getElementById('bpCfgBatchSize')?.value) || 5);
       const validItems = bulkCfgItemsDraft.filter(x => (x.key || '').trim() || (x.name || '').trim());
       const totalRooms = floors * rooms;
-      const totalUnits = totalRooms * Math.max(1, validItems.length);
+      const unitsPerRoom = validItems.reduce((s, it) => s + getBulkItemDefaultQty(it), 0);
+      const totalUnits = totalRooms * unitsPerRoom;
       const estBatches = Math.ceil(totalRooms / batchSize) * Math.max(1, validItems.length);
       const box = document.getElementById('bpCfgPreviewBox');
       if (box) {
-        box.textContent = `📊 Quy mô dự kiến: ${floors} tầng × ${rooms} phòng = ${totalRooms.toLocaleString('vi-VN')} căn • ${totalUnits.toLocaleString('vi-VN')} tủ • ~${estBatches.toLocaleString('vi-VN')} lệnh cắt (${batchSize} căn/lần)`;
+        box.textContent = `📊 Quy mô dự kiến: ${floors} tầng × ${rooms} phòng = ${totalRooms.toLocaleString('vi-VN')} căn • ${totalUnits.toLocaleString('vi-VN')} cái/bộ (${unitsPerRoom}/phòng) • ~${estBatches.toLocaleString('vi-VN')} lệnh cắt (${batchSize} căn/lần)`;
       }
     }
 
@@ -8972,7 +9675,7 @@
         .map((x, i) => ({
           key: (String(x.key || '').trim() || `HM${i + 1}`).toUpperCase(),
           name: String(x.name || '').trim() || `Hạng mục ${i + 1}`,
-          materialCode: String(x.materialCode || '').trim(),
+          qtyPerRoom: getBulkItemDefaultQty(x),
           boardPerUnit: parseMaterialNumber(x.boardPerUnit),
           edgePerUnit: parseMaterialNumber(x.edgePerUnit)
         }))
@@ -9035,7 +9738,7 @@
       }
     }
 
-    // --- Single Room Detail / Error Modal ---
+    // --- Single Room Detail / Quantity & Error Modal ---
     function openBulkRoomDetailModal(floor, room) {
       const proj = getActiveBulkProject();
       if (!proj) return;
@@ -9044,21 +9747,29 @@
       const rk = `${floor}-${room}`;
       const taskMap = new Map((appState.tasks || []).map(t => [t.code, t]));
       document.getElementById('bulkRoomModalTitle').textContent = `🚪 Phòng ${roomCode} (Tầng ${floor})`;
-      document.getElementById('bulkRoomModalSub').textContent = `Dự án: ${proj.name}`;
+      document.getElementById('bulkRoomModalSub').textContent = `Dự án: ${proj.name} • Nhập SL riêng nếu phòng có 2 tủ áo, 2 giường (hoặc 0 nếu không có)`;
       document.getElementById('bulkRoomDisabledChk').checked = Boolean(proj.disabledRooms && proj.disabledRooms[rk]);
       const box = document.getElementById('bulkRoomItemsContainer');
       if (box) {
         box.innerHTML = (proj.items || []).map(it => {
           const st = getBulkCellEffectiveState(proj, floor, room, it.key, taskMap);
+          const curQty = getBulkCellQty(proj, floor, room, it);
           return `
             <div class="rounded-xl border border-slate-200 p-3 space-y-2 text-xs bg-slate-50/70">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="font-extrabold text-[#0B3048]">${escHtml(it.name)} (${escHtml(it.key)})</span>
-                ${st.batchCode ? `<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">Lệnh: ${escHtml(st.batchCode)}</span>` : '<span class="text-[10px] text-slate-400">Chưa gán lô</span>'}
+                <div class="flex items-center gap-2">
+                  <label class="inline-flex items-center gap-1 bg-white border border-emerald-300 rounded-lg px-2 py-0.5 font-bold text-emerald-900">
+                    <span>SL:</span>
+                    <input id="bulkRoomQty-${escAttr(it.key)}" type="number" min="0" max="50" step="1" value="${curQty}" class="w-12 text-center font-black text-[#0B3048] focus:outline-none" title="Số lượng hạng mục này trong phòng (mặc định 1, nhập 0 nếu phòng không làm mục này)" />
+                  </label>
+                  ${st.batchCode ? `<span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">Lệnh: ${escHtml(st.batchCode)}</span>` : '<span class="text-[10px] text-slate-400">Chưa gán lô</span>'}
+                </div>
               </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <select id="bulkRoomStatus-${escAttr(it.key)}" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold">
-                  <option value="todo" ${st.status === 'todo' ? 'selected' : ''}>⬜ Chưa cắt</option>
+                  <option value="todo" ${st.status === 'todo' || st.status === 'none' ? 'selected' : ''}>⬜ Chưa cắt</option>
+                  <option value="hold" ${st.status === 'hold' ? 'selected' : ''}>⏸️ Chờ SX (Tạm giữ chưa cắt)</option>
                   <option value="doing" ${st.status === 'doing' ? 'selected' : ''}>🔵 Đang SX</option>
                   <option value="done" ${st.status === 'done' ? 'selected' : ''}>🟢 Đã hoàn thành</option>
                   <option value="err" ${st.status === 'err' ? 'selected' : ''}>🔴 Lỗi / Cần cắt bổ sung</option>
@@ -9083,24 +9794,361 @@
       const rk = `${floor}-${room}`;
       proj.disabledRooms = proj.disabledRooms || {};
       const isDis = Boolean(document.getElementById('bulkRoomDisabledChk')?.checked);
-      if (isDis) proj.disabledRooms[rk] = true;
-      else delete proj.disabledRooms[rk];
+      if (isDis) {
+        proj.disabledRooms[rk] = true;
+        selectedBulkRoomKeys.delete(rk);
+      } else {
+        delete proj.disabledRooms[rk];
+      }
 
       proj.cells = proj.cells || {};
       (proj.items || []).forEach(it => {
         const st = document.getElementById(`bulkRoomStatus-${it.key}`)?.value || 'todo';
         const note = (document.getElementById(`bulkRoomNote-${it.key}`)?.value || '').trim();
+        const qtyRaw = document.getElementById(`bulkRoomQty-${it.key}`)?.value;
+        const defaultQty = getBulkItemDefaultQty(it);
+        const qtyVal = (qtyRaw !== undefined && qtyRaw !== '') ? Math.max(0, Math.min(50, parseInt(qtyRaw, 10) || 0)) : defaultQty;
         const ck = `${rk}-${it.key}`;
         const prev = proj.cells[ck] || {};
-        if (st === 'todo' && !note && !prev.b) {
+        if (st === 'todo' && !note && !prev.b && qtyVal === defaultQty) {
           delete proj.cells[ck];
         } else {
-          proj.cells[ck] = { s: st, b: prev.b || '', n: note };
+          const nextCell = { s: st, b: prev.b || '', n: note };
+          if (qtyVal !== defaultQty) nextCell.q = qtyVal;
+          proj.cells[ck] = nextCell;
         }
       });
       closeBulkRoomDetailModal();
       renderBulkMatrix();
       persistBulkProjectToSheet(proj, false);
+    }
+
+    // ==================== v6.1: TAB BÀN GIAO HÀNG HÓA NỘI BỘ (TỔ MỘC 1/2/3, KCS, PU, KHO) ====================
+    const HANDOVER_TEAMS = [
+      { key: 'ALL', label: 'Tất cả tổ' },
+      { key: 'Tổ Mộc 1 (A. Ánh)', label: '🪵 Tổ Mộc 1 (A. Ánh)' },
+      { key: 'Tổ Mộc 2 (A. Hải)', label: '🪵 Tổ Mộc 2 (A. Hải)' },
+      { key: 'Tổ Mộc 3 (A. Phụng)', label: '🪵 Tổ Mộc 3 (A. Phụng)' },
+      { key: 'Tổ KCS', label: '🔍 Tổ KCS' },
+      { key: 'Tổ PU', label: '🎨 Tổ PU' },
+      { key: 'Kho / Đóng Gói & Xuất Hàng', label: '📦 Kho / Đóng Gói' },
+      { key: '⏳ Chưa chọn tổ nhận', label: '⏳ Chưa gán tổ' }
+    ];
+    let activeHandoverTeamFilter = 'ALL';
+    let editingHandoverId = '';
+    let confirmingHandoverId = '';
+
+    function setHandoverTeamFilter(teamKey) {
+      activeHandoverTeamFilter = teamKey || 'ALL';
+      renderHandoverTab();
+    }
+
+    function renderHandoverTab() {
+      const list = Array.isArray(appState.handovers) ? appState.handovers : [];
+      const waitingCnt = list.filter(h => h.status === '📦 Chờ giao (SX xong)').length;
+      const deliveringCnt = list.filter(h => h.status === '🚚 Đang giao').length;
+      const receivedCnt = list.filter(h => h.status === '✅ Đã nhận đủ').length;
+      const issueCnt = list.filter(h => h.status === '⚠️ Thiếu / Lỗi cần xử lý').length;
+
+      const sbBadge = document.getElementById('tabHandoverCountBadge');
+      if (sbBadge) sbBadge.textContent = String(waitingCnt + deliveringCnt);
+
+      const kpiBox = document.getElementById('handoverKpiStrip');
+      if (kpiBox) {
+        kpiBox.innerHTML = `
+          <button type="button" onclick="document.getElementById('handoverStatusFilter').value='📦 Chờ giao (SX xong)'; renderHandoverTab();" class="text-left rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 p-3 transition">
+            <div class="text-[10px] font-bold uppercase text-amber-800">📦 Chờ Giao (SX Xong)</div>
+            <div class="text-lg font-extrabold text-amber-700">${waitingCnt} <span class="text-xs font-semibold">phiếu</span></div>
+            <div class="text-[11px] text-amber-800">Hàng đã xong, chờ chuyển tổ</div>
+          </button>
+          <button type="button" onclick="document.getElementById('handoverStatusFilter').value='🚚 Đang giao'; renderHandoverTab();" class="text-left rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 p-3 transition">
+            <div class="text-[10px] font-bold uppercase text-sky-800">🚚 Đang Giao Đến Tổ</div>
+            <div class="text-lg font-extrabold text-sky-700">${deliveringCnt} <span class="text-xs font-semibold">phiếu</span></div>
+            <div class="text-[11px] text-sky-800">Chờ Tổ Mộc / KCS / PU ký nhận</div>
+          </button>
+          <button type="button" onclick="document.getElementById('handoverStatusFilter').value='✅ Đã nhận đủ'; renderHandoverTab();" class="text-left rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 p-3 transition">
+            <div class="text-[10px] font-bold uppercase text-emerald-800">✅ Tổ Đã Nhận Đủ</div>
+            <div class="text-lg font-extrabold text-emerald-700">${receivedCnt} <span class="text-xs font-semibold">phiếu</span></div>
+            <div class="text-[11px] text-emerald-800">Đã xác nhận đến đúng tổ</div>
+          </button>
+          <button type="button" onclick="document.getElementById('handoverStatusFilter').value='⚠️ Thiếu / Lỗi cần xử lý'; renderHandoverTab();" class="text-left rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 p-3 transition">
+            <div class="text-[10px] font-bold uppercase text-rose-800">⚠️ Thiếu / Lỗi</div>
+            <div class="text-lg font-extrabold text-rose-700">${issueCnt} <span class="text-xs font-semibold">phiếu</span></div>
+            <div class="text-[11px] text-rose-700">Cần bổ sung / xử lý ngay</div>
+          </button>`;
+      }
+
+      const teamBox = document.getElementById('handoverTeamPills');
+      if (teamBox) {
+        teamBox.innerHTML = HANDOVER_TEAMS.map(tm => {
+          const act = activeHandoverTeamFilter === tm.key;
+          const cnt = tm.key === 'ALL' ? list.length : list.filter(h => h.toDept === tm.key).length;
+          const cls = act
+            ? 'px-3 py-1 rounded-lg text-xs font-extrabold bg-[#0B3048] text-[#B9F12F] shadow-sm transition'
+            : 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition';
+          return `<button type="button" onclick="setHandoverTeamFilter('${escAttr(tm.key)}')" class="${cls}">${tm.label} <span class="opacity-75">(${cnt})</span></button>`;
+        }).join('');
+      }
+
+      const container = document.getElementById('handoverListContainer');
+      if (!container) return;
+      const q = (document.getElementById('handoverSearchInput')?.value || '').trim().toLowerCase();
+      const stFilter = document.getElementById('handoverStatusFilter')?.value || 'ALL';
+
+      const filtered = list.filter(h => {
+        if (activeHandoverTeamFilter !== 'ALL' && h.toDept !== activeHandoverTeamFilter) return false;
+        if (stFilter !== 'ALL' && h.status !== stFilter) return false;
+        if (q) {
+          const hay = `${h.id} ${h.taskCode} ${h.customer} ${h.goodsInfo} ${h.toDept} ${h.sender} ${h.receiver} ${h.note}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center space-y-2.5">
+            <div class="text-3xl">🚚</div>
+            <h3 class="text-sm font-extrabold text-[#0B3048]">Chưa có phiếu bàn giao nào khớp bộ lọc</h3>
+            <p class="text-xs text-slate-500 max-w-md mx-auto">Bấm <b>⚡ Kéo Hàng SX Xong Chờ Giao</b> để tự lấy các đầu việc vừa hoàn thành ở Sản Xuất, hoặc bấm <b>+ Tạo Phiếu Bàn Giao</b> để lập phiếu mới gửi Tổ Mộc 1/2/3, KCS, PU.</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(h => {
+        const isDone = h.status === '✅ Đã nhận đủ';
+        const isIssue = h.status === '⚠️ Thiếu / Lỗi cần xử lý';
+        const isWaiting = h.status === '📦 Chờ giao (SX xong)';
+        const badgeCls = isDone
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          : (isIssue
+            ? 'bg-rose-100 text-rose-800 border-rose-300'
+            : (isWaiting
+              ? 'bg-amber-100 text-amber-900 border-amber-300'
+              : 'bg-sky-100 text-sky-900 border-sky-300'));
+        const imgsHtml = (Array.isArray(h.imageUrls) && h.imageUrls.length)
+          ? `<div class="flex flex-wrap gap-1.5 pt-1">${h.imageUrls.map((u, i) => `<a href="${escAttr(u)}" target="_blank" rel="noopener" class="text-[11px] font-bold text-indigo-700 hover:underline">🖼️ Ảnh ${i + 1}</a>`).join('')}</div>`
+          : '';
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 hover:border-[#0B3048]/35 shadow-sm p-3.5 transition">
+            <div class="flex flex-wrap items-start justify-between gap-2.5">
+              <div class="space-y-1 min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="px-2 py-0.5 rounded bg-[#0B3048] text-[#B9F12F] font-mono text-[11px] font-extrabold">${escHtml(h.id)}</span>
+                  ${h.taskCode ? `<span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-900 border border-indigo-200 text-[11px] font-bold">${escHtml(h.taskCode)}</span>` : ''}
+                  ${h.customer ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-semibold">${escHtml(h.customer)}</span>` : ''}
+                  <span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold ${badgeCls}">${escHtml(h.status)}</span>
+                </div>
+                <div class="text-sm font-extrabold text-slate-900">${escHtml(h.goodsInfo || '—')} ${h.quantity ? `<span class="text-xs font-bold text-sky-800 bg-sky-50 px-1.5 py-0.5 rounded border border-sky-200 ml-1">${escHtml(h.quantity)}</span>` : ''}</div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                  <span><b>Giao từ:</b> ${escHtml(h.fromDept || 'Xưởng Gia Công')}</span>
+                  <span>→</span>
+                  <span class="px-2 py-0.5 rounded-lg bg-[#F2F0E9] border border-[#0B3048]/20 font-extrabold text-[#0B3048]">Nhận: ${escHtml(h.toDept || '⏳ Chưa chọn tổ nhận')}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                  <span>👤 Giao: <b>${escHtml(h.sender || '—')}</b> (${escHtml(h.handoverTime || '—')})</span>
+                  <span>🤝 Nhận: <b>${escHtml(h.receiver || 'Chưa ký nhận')}</b> ${h.receivedTime ? `(${escHtml(h.receivedTime)})` : ''}</span>
+                </div>
+                ${h.note ? `<div class="text-xs text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 mt-1">📝 ${escHtml(h.note)}</div>` : ''}
+                ${imgsHtml}
+              </div>
+              <div class="flex flex-wrap sm:flex-col items-stretch gap-1.5 shrink-0">
+                ${!isDone ? `<button type="button" onclick="openHandoverConfirmModal('${escAttr(h.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition shadow-sm">✅ Tổ Xác Nhận Nhận</button>` : ''}
+                <button type="button" onclick="openHandoverFormModal('${escAttr(h.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0B3048] border border-slate-300 text-xs font-bold transition">✏️ Sửa / Chọn Tổ</button>
+                <button type="button" onclick="deleteHandoverItem('${escAttr(h.id)}')" class="px-3 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold transition">🗑️ Xóa</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openHandoverFormModal(receiptId) {
+      if (!ensureEditAllowed('any')) return;
+      const list = Array.isArray(appState.handovers) ? appState.handovers : [];
+      const rec = receiptId ? list.find(h => h.id === receiptId) : null;
+      editingHandoverId = rec ? rec.id : '';
+      document.getElementById('modalHandoverFormTitle').textContent = rec ? `✏️ Sửa Phiếu Bàn Giao ${rec.id}` : '🚚 Tạo Phiếu Bàn Giao Hàng Hóa Mới';
+
+      const taskSel = document.getElementById('hoTaskSelect');
+      if (taskSel) {
+        const opts = ['<option value="">-- Nhập thủ công hoặc chọn đầu việc có sẵn --</option>']
+          .concat((appState.tasks || []).map(t => `<option value="${escAttr(t.code)}">${escHtml(t.code)} — ${escHtml(t.title)} (${escHtml(t.customer || '')})</option>`));
+        taskSel.innerHTML = opts.join('');
+        taskSel.value = rec ? (rec.taskCode || '') : '';
+      }
+
+      document.getElementById('hoTaskCode').value = rec ? (rec.taskCode || '') : '';
+      document.getElementById('hoCustomer').value = rec ? (rec.customer || '') : '';
+      document.getElementById('hoGoodsInfo').value = rec ? (rec.goodsInfo || '') : '';
+      document.getElementById('hoQuantity').value = rec ? (rec.quantity || '') : '';
+      document.getElementById('hoStatus').value = rec ? (rec.status || '🚚 Đang giao') : '🚚 Đang giao';
+      document.getElementById('hoFromDept').value = rec ? (rec.fromDept || 'Xưởng Gia Công (CNC / Cắt Ván)') : 'Xưởng Gia Công (CNC / Cắt Ván)';
+      document.getElementById('hoToDept').value = rec ? (rec.toDept || 'Tổ Mộc 1 (A. Ánh)') : 'Tổ Mộc 1 (A. Ánh)';
+      document.getElementById('hoSender').value = rec ? (rec.sender || '') : (currentAuthUser?.fullName || '');
+      document.getElementById('hoReceiver').value = rec ? (rec.receiver || '') : '';
+      document.getElementById('hoNote').value = rec ? (rec.note || '') : '';
+      document.getElementById('modalHandoverForm')?.classList.remove('hidden');
+    }
+
+    function closeHandoverFormModal() {
+      document.getElementById('modalHandoverForm')?.classList.add('hidden');
+    }
+
+    function onSelectHandoverTask(code) {
+      if (!code) return;
+      const t = (appState.tasks || []).find(x => x.code === code);
+      if (!t) return;
+      document.getElementById('hoTaskCode').value = t.code || '';
+      document.getElementById('hoCustomer').value = t.customer || '';
+      document.getElementById('hoGoodsInfo').value = t.title || '';
+      const qtyTxt = (t.boardQty > 0 ? `${t.boardQty} tấm` : '') + (t.edgeMeters > 0 ? `${t.boardQty > 0 ? ' • ' : ''}${t.edgeMeters} md` : '');
+      document.getElementById('hoQuantity').value = qtyTxt || '1 bộ';
+    }
+
+    function submitHandoverForm() {
+      if (!ensureEditAllowed('any')) return;
+      const goodsInfo = (document.getElementById('hoGoodsInfo')?.value || '').trim();
+      const taskCode = (document.getElementById('hoTaskCode')?.value || '').trim();
+      if (!goodsInfo && !taskCode) {
+        showToast('Vui lòng nhập Thông tin hàng hóa hoặc chọn Mã công việc!', 'warning');
+        return;
+      }
+      const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      const payload = {
+        id: editingHandoverId || '',
+        taskCode,
+        customer: (document.getElementById('hoCustomer')?.value || '').trim(),
+        goodsInfo: goodsInfo || taskCode,
+        quantity: (document.getElementById('hoQuantity')?.value || '').trim(),
+        fromDept: document.getElementById('hoFromDept')?.value || 'Xưởng Gia Công (CNC / Cắt Ván)',
+        toDept: document.getElementById('hoToDept')?.value || 'Tổ Mộc 1 (A. Ánh)',
+        sender: (document.getElementById('hoSender')?.value || '').trim(),
+        receiver: (document.getElementById('hoReceiver')?.value || '').trim(),
+        status: document.getElementById('hoStatus')?.value || '🚚 Đang giao',
+        note: (document.getElementById('hoNote')?.value || '').trim(),
+        handoverTime: nowStr
+      };
+      closeHandoverFormModal();
+
+      if (isInsideGoogleAppsScript()) {
+        window.google.script.run
+          .withSuccessHandler(res => {
+            if (res && Array.isArray(res.handovers)) {
+              appState.handovers = res.handovers;
+              saveState();
+              renderHandoverTab();
+            }
+            showToast(`✅ Đã lưu phiếu bàn giao ${res && res.id ? res.id : ''} lên Google Sheet!`);
+          })
+          .withFailureHandler(err => showToast('❌ Lỗi lưu phiếu bàn giao: ' + (err && err.message ? err.message : err), 'warning'))
+          .saveHandoverRecord(payload, getAuthPayload());
+      } else {
+        appState.handovers = Array.isArray(appState.handovers) ? appState.handovers : [];
+        if (payload.id) {
+          const idx = appState.handovers.findIndex(x => x.id === payload.id);
+          if (idx >= 0) appState.handovers[idx] = { ...appState.handovers[idx], ...payload };
+        } else {
+          payload.id = 'GN-' + Date.now().toString().slice(-6);
+          appState.handovers.unshift(payload);
+        }
+        saveState();
+        renderHandoverTab();
+        showToast(`✅ Đã lưu phiếu bàn giao ${payload.id}!`);
+      }
+    }
+
+    function openHandoverConfirmModal(receiptId) {
+      const rec = (appState.handovers || []).find(h => h.id === receiptId);
+      if (!rec) return;
+      confirmingHandoverId = rec.id;
+      document.getElementById('hoConfirmSubtitle').textContent = `${rec.id} • ${rec.goodsInfo} → ${rec.toDept}`;
+      document.getElementById('hoConfirmReceiver').value = rec.receiver || currentAuthUser?.fullName || '';
+      document.getElementById('hoConfirmStatus').value = '✅ Đã nhận đủ';
+      document.getElementById('hoConfirmNote').value = rec.note || '';
+      document.getElementById('modalHandoverConfirm')?.classList.remove('hidden');
+    }
+
+    function closeHandoverConfirmModal() {
+      document.getElementById('modalHandoverConfirm')?.classList.add('hidden');
+    }
+
+    function submitHandoverConfirm() {
+      const id = confirmingHandoverId;
+      if (!id) return;
+      const receiver = (document.getElementById('hoConfirmReceiver')?.value || '').trim();
+      const status = document.getElementById('hoConfirmStatus')?.value || '✅ Đã nhận đủ';
+      const note = (document.getElementById('hoConfirmNote')?.value || '').trim();
+      closeHandoverConfirmModal();
+
+      if (isInsideGoogleAppsScript()) {
+        window.google.script.run
+          .withSuccessHandler(res => {
+            if (res && Array.isArray(res.handovers)) {
+              appState.handovers = res.handovers;
+              saveState();
+              renderHandoverTab();
+            }
+            showToast(`✅ Đã xác nhận phiếu ${id} (${status})!`);
+          })
+          .withFailureHandler(err => showToast('❌ Lỗi xác nhận bàn giao: ' + (err && err.message ? err.message : err), 'warning'))
+          .confirmHandoverReceived(id, receiver, status, note, getAuthPayload());
+      } else {
+        const rec = (appState.handovers || []).find(h => h.id === id);
+        if (rec) {
+          rec.receiver = receiver;
+          rec.status = status;
+          rec.note = note;
+          rec.receivedTime = new Date().toISOString().slice(0, 16).replace('T', ' ');
+          saveState();
+          renderHandoverTab();
+          showToast(`✅ Đã xác nhận phiếu ${id}!`);
+        }
+      }
+    }
+
+    function deleteHandoverItem(receiptId) {
+      if (!ensureEditAllowed('del')) return;
+      if (!confirm(`Xóa phiếu bàn giao ${receiptId}?`)) return;
+      if (isInsideGoogleAppsScript()) {
+        window.google.script.run
+          .withSuccessHandler(res => {
+            if (res && Array.isArray(res.handovers)) {
+              appState.handovers = res.handovers;
+              saveState();
+              renderHandoverTab();
+            }
+            showToast(`🗑️ Đã xóa phiếu ${receiptId}!`);
+          })
+          .withFailureHandler(err => showToast('❌ Lỗi xóa phiếu: ' + (err && err.message ? err.message : err), 'warning'))
+          .deleteHandoverRecord(receiptId, getAuthPayload());
+      } else {
+        appState.handovers = (appState.handovers || []).filter(h => h.id !== receiptId);
+        saveState();
+        renderHandoverTab();
+        showToast(`🗑️ Đã xóa phiếu ${receiptId}!`);
+      }
+    }
+
+    function pullCompletedTasksToHandover() {
+      if (!ensureEditAllowed('any')) return;
+      if (isInsideGoogleAppsScript()) {
+        window.google.script.run
+          .withSuccessHandler(res => {
+            if (res && Array.isArray(res.handovers)) {
+              appState.handovers = res.handovers;
+              saveState();
+              renderHandoverTab();
+            }
+            const added = Number(res && res.addedCount || 0);
+            showToast(added > 0
+              ? `⚡ Đã tự động kéo ${added} đầu việc SX hoàn thành sang danh sách Chờ giao!`
+              : '✅ Toàn bộ đầu việc SX hoàn thành đều đã có phiếu bàn giao!', 'info');
+          })
+          .withFailureHandler(err => showToast('❌ Lỗi kéo hàng SX xong: ' + (err && err.message ? err.message : err), 'warning'))
+          .syncCompletedProdToHandover(getAuthPayload());
+      } else {
+        showToast('Chức năng tự động kéo từ Sheet khả dụng khi kết nối Google Apps Script!', 'info');
+      }
     }
 
     if (document.readyState === 'loading') {
