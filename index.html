@@ -1472,6 +1472,9 @@
             <p class="text-xs text-slate-500">Tự động nhận đầu việc khi SX hoàn thành 100% hoặc khi bấm <b>🚚 Giao hàng</b> từng phần (hiển thị cả 2 bên) • Đính kèm ảnh thực tế • Đồng bộ sheet <b>Giao Nhận Nội Bộ</b>.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openApiConfigModal()" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#0B3048] border border-sky-200 text-xs font-bold transition shadow-sm">
+              🔌 Kiểm Tra API
+            </button>
             <button type="button" onclick="openHandoverFormModal(null)" class="px-3.5 py-2 rounded-xl bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-xs font-extrabold transition shadow-sm">
               + Tạo Phiếu Thủ Công
             </button>
@@ -2041,6 +2044,7 @@
         <button type="button" onclick="closeHandoverFormModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2 py-1">✕</button>
       </div>
       <div id="hoHistoryBanner" class="hidden rounded-xl bg-amber-50 border border-amber-300 px-3 py-2 text-[11px] text-amber-950 space-y-1"></div>
+      <div id="hoFormErrorBanner" class="hidden rounded-xl bg-rose-50 border border-rose-300 px-3 py-2.5 text-xs text-rose-900 space-y-1.5"></div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
         <div class="sm:col-span-2">
           <label class="block font-bold text-[#0B3048] mb-1">Chọn Đầu Việc Từ Bảng Sản Xuất</label>
@@ -5149,7 +5153,7 @@
       el.className = `${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium pointer-events-auto`;
       el.textContent = msg;
       container.appendChild(el);
-      setTimeout(() => el.remove(), 3200);
+      setTimeout(() => el.remove(), type === 'warning' ? 6500 : 3500);
     }
 
     function isInsideGoogleAppsScript() {
@@ -8410,7 +8414,7 @@
           withFailureHandler(fn) { return createRunner(successCb, fn); }
         };
         const apiMethods = [
-          'getCompactMasterData', 'saveCompactTask', 'deleteCompactTask', 'bulkDeleteCompactTasks',
+          'ping', 'getCompactMasterData', 'saveCompactTask', 'deleteCompactTask', 'bulkDeleteCompactTasks',
           'syncBidirectionalWithSheet', 'batchRenameTaskCodes', 'saveMachineLoadBalance', 'saveMachineDailyLogs', 'saveBulkProject', 'deleteBulkProject', 'saveHandoverRecord', 'confirmHandoverReceived', 'deleteHandoverRecord', 'syncCompletedProdToHandover',
           'getPublicLoginUsers', 'authenticateUser', 'changeUserPassword', 'requestPasswordReset', 'resetUserPasswordByAdmin', 'getUsersForAdmin',
           'saveUserPermission', 'deleteUserAccount', 'getEditPasswordStatus',
@@ -8425,21 +8429,42 @@
             }
             fetch(url, {
               method: 'POST',
+              redirect: 'follow',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({ action, args })
             })
-              .then(r => {
-                if (!r.ok) throw new Error('HTTP ' + r.status);
-                return r.json();
+              .then(async r => {
+                const text = await r.text();
+                if (!r.ok) throw new Error('Lỗi HTTP ' + r.status + ' khi gọi API Google Apps Script.');
+                let json;
+                try {
+                  json = JSON.parse(text);
+                } catch (parseErr) {
+                  const isHtml = /^\s*</.test(text);
+                  if (isHtml) {
+                    throw new Error('Apps Script trả về trang HTML thay vì JSON — kiểm tra lại URL phải kết thúc bằng /exec và quyền truy cập Web App là "Bất kỳ ai (Anyone)".');
+                  }
+                  throw new Error('Phản hồi API không hợp lệ: ' + text.slice(0, 120));
+                }
+                return json;
               })
               .then(json => {
                 if (!json || json.ok === false) {
-                  throw new Error((json && json.error) || 'Lỗi phản hồi từ Apps Script API');
+                  const rawErr = (json && json.error) ? String(json.error) : 'Lỗi phản hồi từ Apps Script API';
+                  if (rawErr.includes('Không hỗ trợ API action')) {
+                    throw new Error('Mã.gs trên Google Apps Script đang là BẢN CŨ chưa có hàm "' + action + '"! Hãy dán Mã.gs mới nhất (v6.6) rồi vào Triển khai → Quản lý bản triển khai → Chọn "Phiên bản mới" → Triển khai.');
+                  }
+                  throw new Error(rawErr);
                 }
                 if (successCb) successCb(json.data);
               })
               .catch(err => {
-                if (failureCb) failureCb(err);
+                const msg = (err && err.message) ? err.message : String(err);
+                if (/Failed to fetch|NetworkError|Load failed/i.test(msg)) {
+                  if (failureCb) failureCb(new Error('Không thể kết nối tới API Apps Script (Failed to fetch). Kiểm tra mạng, link /exec và quyền "Bất kỳ ai (Anyone)".'));
+                } else {
+                  if (failureCb) failureCb(err);
+                }
               });
           };
         });
@@ -8493,27 +8518,66 @@
       document.getElementById('modalApiConfig')?.classList.add('hidden');
     }
 
-    function testExternalApiConnection() {
+    async function testExternalApiConnection() {
       const url = (document.getElementById('inpExternalApiUrl')?.value || '').trim();
       const statusEl = document.getElementById('apiConfigStatusBanner');
       if (!url || !url.startsWith('https://')) {
         showToast('⚠️ Vui lòng nhập URL hợp lệ bắt đầu bằng https://', 'warning');
         return;
       }
-      if (statusEl) statusEl.innerHTML = '⏳ Đang kiểm tra kết nối tới Google Apps Script...';
-      fetch(url + (url.includes('?') ? '&' : '?') + 'action=ping')
-        .then(r => r.json())
-        .then(json => {
-          if (json && json.ok && json.data) {
-            if (statusEl) statusEl.innerHTML = `🟢 <b>Kết nối thành công!</b> Phiên bản server: <b>${escHtml(json.data.serverVersion || 'v6.0')}</b> • Đã thông mạch Google Sheet.`;
-            showToast('✅ Kết nối API Google Sheet thành công!');
-          } else {
-            throw new Error((json && json.error) || 'Không nhận được phản hồi hợp lệ');
-          }
-        })
-        .catch(err => {
-          if (statusEl) statusEl.innerHTML = `🔴 <b>Chưa kết nối được:</b> ${escHtml(err.message || err)} — Hãy kiểm tra lại URL <code>/exec</code> và quyền truy cập <b>Bất kỳ ai (Anyone)</b>.`;
+      if (url.endsWith('/dev')) {
+        if (statusEl) statusEl.innerHTML = '🔴 <b>Sai đường dẫn:</b> Link đang kết thúc bằng <code>/dev</code>. Hãy copy link kết thúc bằng <code>/exec</code> từ mục Triển khai Ứng dụng web.';
+        return;
+      }
+      if (statusEl) statusEl.innerHTML = '⏳ Đang kiểm tra kết nối GET & POST tới Google Apps Script...';
+      try {
+        // Bước 1: Kiểm tra GET ?action=ping
+        const getResp = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=ping', { redirect: 'follow' });
+        const getText = await getResp.text();
+        let getJson;
+        try { getJson = JSON.parse(getText); } catch (e) {
+          throw new Error('Server trả về HTML thay vì JSON — kiểm tra quyền truy cập Web App phải là "Bất kỳ ai (Anyone)".');
+        }
+        if (!getJson || !getJson.ok || !getJson.data) {
+          throw new Error((getJson && getJson.error) || 'Không nhận được phản hồi ping hợp lệ');
+        }
+        const ver = String(getJson.data.serverVersion || 'v6.0');
+        const caps = Array.isArray(getJson.data.capabilities) ? getJson.data.capabilities : [];
+        const hasHandoverApi = caps.includes('handover');
+
+        // Bước 2: Kiểm tra POST { action: 'ping' } (kênh ghi dữ liệu giao hàng)
+        const postResp = await fetch(url, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'ping', args: [] })
         });
+        const postText = await postResp.text();
+        let postJson;
+        try { postJson = JSON.parse(postText); } catch (e) {
+          throw new Error('Kênh GET thông nhưng kênh POST (ghi dữ liệu) trả về HTML — hãy triển khai lại Web App với quyền "Bất kỳ ai (Anyone)".');
+        }
+        if (!postJson || !postJson.ok) {
+          throw new Error((postJson && postJson.error) || 'Kênh POST không phản hồi ok');
+        }
+
+        if (!hasHandoverApi) {
+          if (statusEl) {
+            statusEl.innerHTML = `🟡 <b>Đã thông mạch Google Sheet nhưng Mã.gs đang là BẢN CŨ (${escHtml(ver)}) — CHƯA CÓ API GIAO HÀNG!</b><br>👉 Hãy dán <b>Mã.gs v6.6</b> mới nhất vào Apps Script → bấm <b>Triển khai → Quản lý các bản triển khai → Chỉnh sửa (✏️) → Phiên bản: Phiên bản mới → Triển khai</b>.`;
+          }
+          showToast('⚠️ Mã.gs trên Apps Script là bản cũ (' + ver + '), cần triển khai Phiên bản mới!', 'warning');
+          return;
+        }
+
+        if (statusEl) {
+          statusEl.innerHTML = `🟢 <b>Kết nối API hoàn hảo!</b> Server: <b>${escHtml(ver)}</b> • GET &amp; POST thông mạch • Hỗ trợ đầy đủ <b>Giao Hàng &amp; Hình Ảnh</b>.`;
+        }
+        showToast('✅ Kết nối API Google Sheet (' + ver + ') thành công!');
+      } catch (err) {
+        if (statusEl) {
+          statusEl.innerHTML = `🔴 <b>Chưa kết nối được:</b> ${escHtml(err.message || err)} — Hãy kiểm tra lại URL <code>/exec</code> và quyền truy cập <b>Bất kỳ ai (Anyone)</b>.`;
+        }
+      }
     }
 
     function saveExternalApiUrl() {
@@ -9915,6 +9979,7 @@
 
     function maybeAutoTransferCompletedProdTask(t, silent = false) {
       if (!t || !t.code) return false;
+      if (!t.sentToProd && !t.actualDoneDate) return false;
       const m = computeTaskMetrics(t);
       const isProdDone100 = m.prodPct === 100 || Boolean(t.actualDoneDate);
       if (!isProdDone100) return false;
@@ -9927,6 +9992,7 @@
       const hasPartialBefore = sum.count > 0;
       const payload = {
         id: '',
+        autoTransfer: true,
         taskCode: t.code,
         customer: t.customer || '',
         goodsInfo: hasPartialBefore
@@ -9946,6 +10012,11 @@
       };
 
       if (isInsideGoogleAppsScript()) {
+        const auth = getAuthPayload();
+        if (!auth || !auth.password) {
+          showToast('⚠️ Phiên đăng nhập chưa đủ xác thực để tự động lưu phiếu giao hàng. Hãy đăng nhập lại!', 'warning');
+          return false;
+        }
         const tempId = 'GN-AUTO-' + Date.now().toString().slice(-6);
         appState.handovers.unshift({ ...payload, id: tempId });
         saveState();
@@ -9960,9 +10031,14 @@
             }
           })
           .withFailureHandler(err => {
-            showToast('⚠️ Lỗi tự động lưu phiếu giao hàng lên Sheet: ' + (err && err.message ? err.message : err), 'warning');
+            // Gỡ bản tạm nếu lưu Sheet thất bại để không báo ảo
+            appState.handovers = (appState.handovers || []).filter(h => h.id !== tempId);
+            saveState();
+            renderHandoverTab();
+            renderProductionTable();
+            showToast('⚠️ Lỗi API tự động giao hàng: ' + (err && err.message ? err.message : err), 'warning');
           })
-          .saveHandoverRecord(payload, getAuthPayload());
+          .saveHandoverRecord(payload, auth);
       } else {
         payload.id = 'GN-' + Date.now().toString().slice(-6);
         appState.handovers.unshift(payload);
@@ -10046,7 +10122,7 @@
       for (const f of files) {
         if (!f.type || !f.type.startsWith('image/')) continue;
         try {
-          const dataUrl = await compressImageFileToDataUrl(f, 1000, 0.74);
+          const dataUrl = await compressImageFileToDataUrl(f, 800, 0.65);
           draft.push(dataUrl);
         } catch (err) {
           showToast('Không thể đọc ảnh: ' + f.name, 'warning');
@@ -10321,6 +10397,10 @@
         document.getElementById('hoNote').value = rec ? (rec.note || '') : '';
       }
 
+      const errBanner = document.getElementById('hoFormErrorBanner');
+      if (errBanner) { errBanner.innerHTML = ''; errBanner.classList.add('hidden'); }
+      const subBtn = document.getElementById('btnSubmitHandoverForm');
+      if (subBtn) { subBtn.disabled = false; subBtn.textContent = '💾 Lưu Phiếu Giao Hàng'; }
       renderHandoverImagePreviews('form');
       document.getElementById('modalHandoverForm')?.classList.remove('hidden');
     }
@@ -10373,12 +10453,26 @@
         handoverTime: nowStr,
         imageUrls: [...hoFormImagesDraft]
       };
-      closeHandoverFormModal();
+      const errBanner = document.getElementById('hoFormErrorBanner');
+      const subBtn = document.getElementById('btnSubmitHandoverForm');
+      if (errBanner) { errBanner.innerHTML = ''; errBanner.classList.add('hidden'); }
 
       if (isInsideGoogleAppsScript()) {
-        showToast('⏳ Đang lưu phiếu bàn giao & hình ảnh lên Google Sheet...', 'info');
+        const auth = getAuthPayload();
+        if (!auth || !auth.username || !auth.password) {
+          const msg = 'Phiên đăng nhập hiện tại thiếu mật khẩu xác thực API. Vui lòng đăng xuất và đăng nhập lại!';
+          if (errBanner) {
+            errBanner.innerHTML = `<div class="font-bold">❌ ${escHtml(msg)}</div>`;
+            errBanner.classList.remove('hidden');
+          }
+          showToast('❌ ' + msg, 'warning');
+          return;
+        }
+        if (subBtn) { subBtn.disabled = true; subBtn.textContent = '⏳ Đang lưu lên Google Sheet...'; }
+        showToast('⏳ Đang lưu phiếu giao hàng & hình ảnh lên Google Sheet...', 'info');
         window.google.script.run
           .withSuccessHandler(res => {
+            if (subBtn) { subBtn.disabled = false; subBtn.textContent = '💾 Lưu Phiếu Giao Hàng'; }
             if (res && Array.isArray(res.handovers)) {
               appState.handovers = res.handovers;
               saveState();
@@ -10386,11 +10480,27 @@
               renderProductionTable();
               renderOverviewTable();
             }
-            showToast(`✅ Đã lưu phiếu bàn giao ${res && res.id ? res.id : ''} sang tab Bàn Giao Hàng Hóa!`);
+            closeHandoverFormModal();
+            showToast(`✅ Đã lưu phiếu giao hàng ${res && res.id ? res.id : ''} sang tab Bàn Giao Hàng Hóa!`);
+            if (res && res.warning) showToast('⚠️ ' + res.warning, 'warning');
           })
-          .withFailureHandler(err => showToast('❌ Lỗi lưu phiếu bàn giao: ' + (err && err.message ? err.message : err), 'warning'))
-          .saveHandoverRecord(payload, getAuthPayload());
+          .withFailureHandler(err => {
+            if (subBtn) { subBtn.disabled = false; subBtn.textContent = '💾 Lưu Phiếu Giao Hàng'; }
+            const errMsg = (err && err.message) ? err.message : String(err || 'Lỗi kết nối API không xác định');
+            if (errBanner) {
+              errBanner.innerHTML = `
+                <div class="font-extrabold">❌ Không thể lưu phiếu giao hàng lên Google Sheet:</div>
+                <div>${escHtml(errMsg)}</div>
+                <div class="pt-1 flex flex-wrap gap-2">
+                  <button type="button" onclick="openApiConfigModal()" class="px-2.5 py-1 rounded-lg bg-[#0B3048] text-[#B9F12F] text-[11px] font-bold">🔌 Kiểm Tra Kết Nối API</button>
+                </div>`;
+              errBanner.classList.remove('hidden');
+            }
+            showToast('❌ Lỗi lưu phiếu giao hàng: ' + errMsg, 'warning');
+          })
+          .saveHandoverRecord(payload, auth);
       } else {
+        closeHandoverFormModal();
         appState.handovers = Array.isArray(appState.handovers) ? appState.handovers : [];
         if (payload.id) {
           const idx = appState.handovers.findIndex(x => x.id === payload.id);
@@ -10403,7 +10513,7 @@
         renderHandoverTab();
         renderProductionTable();
         renderOverviewTable();
-        showToast(`✅ Đã chuyển phiếu bàn giao ${payload.id} sang tab Bàn Giao!`);
+        showToast(`✅ Đã lưu phiếu giao hàng ${payload.id} sang tab Bàn Giao!`);
       }
     }
 
@@ -10444,6 +10554,7 @@
               renderOverviewTable();
             }
             showToast(`✅ Đã xác nhận phiếu ${id} (${status})!`);
+            if (res && res.warning) showToast('⚠️ ' + res.warning, 'warning');
           })
           .withFailureHandler(err => showToast('❌ Lỗi xác nhận bàn giao: ' + (err && err.message ? err.message : err), 'warning'))
           .confirmHandoverReceived(id, receiver, status, note, getAuthPayload(), extraImages);
