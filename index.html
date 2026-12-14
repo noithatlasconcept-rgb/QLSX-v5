@@ -2023,6 +2023,45 @@
   </div>
 
   <!-- Modal Chi Tiết 1 Phòng (Báo Lỗi / Cắt Bổ Sung / Tắt Phòng Tầng Kỹ Thuật) -->
+  <!-- Modal Chọn Nhanh Hạng Mục Theo Tầng (Đánh dấu Xong / Chưa làm / Chọn đẩy SX không cần tích từng phòng) -->
+  <div id="modalBulkFloorQuickCheck" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl border border-[#0B3048]/20 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h3 id="bfqcTitle" class="text-base font-extrabold text-[#0B3048]">☑️ Check Nhanh Hạng Mục Theo Tầng</h3>
+          <p id="bfqcSubtitle" class="text-xs text-slate-500 mt-0.5">Chọn nhanh các hạng mục đã xong hoặc chưa làm cho toàn bộ các phòng trên tầng.</p>
+        </div>
+        <button type="button" onclick="closeBulkFloorQuickCheckModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2 py-1">✕</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <button type="button" onclick="selectBulkFloorQuickCheckItems('all')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0B3048] font-bold">✅ Chọn tất cả</button>
+        <button type="button" onclick="selectBulkFloorQuickCheckItems('undone')" class="px-2.5 py-1 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-extrabold">📌 Chỉ chọn mục chưa làm</button>
+        <button type="button" onclick="selectBulkFloorQuickCheckItems('none')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">⬜ Bỏ chọn hết</button>
+      </div>
+      <div id="bfqcItemsList" class="space-y-2 text-xs"></div>
+      <div class="rounded-xl bg-[#F2F0E9]/80 border border-[#0B3048]/15 p-3 space-y-2">
+        <div class="text-[11px] font-bold text-[#0B3048]">Áp dụng cho toàn bộ các phòng thi công ở tầng này với các hạng mục đang tích:</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" onclick="applyBulkFloorQuickCheckStatus('done')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition shadow-sm">
+            ✅ Đánh Dấu Hoàn Thành (Xanh)
+          </button>
+          <button type="button" onclick="applyBulkFloorQuickCheckStatus('todo')" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold transition">
+            ⬜ Đặt Về Chưa Làm (Xám)
+          </button>
+          <button type="button" onclick="applyBulkFloorQuickCheckStatus('hold')" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-extrabold transition">
+            ⏸️ Đặt Tạm Chờ SX (Tím)
+          </button>
+          <button type="button" onclick="selectUndoneRoomsFromFloorQuickCheck()" class="px-3 py-2 rounded-xl bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-xs font-extrabold transition shadow-sm">
+            ⚡ Chọn Phòng Chưa Làm Để Cắt
+          </button>
+        </div>
+      </div>
+      <div class="flex items-center justify-end pt-1">
+        <button type="button" onclick="closeBulkFloorQuickCheckModal()" class="px-4 py-1.5 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Đóng</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modalBulkRoomDetail" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 shadow-xl border border-slate-200 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
@@ -8948,7 +8987,7 @@
         status = cell.s;
       }
       // Tự đồng bộ trạng thái & công đoạn thực tế từ Lệnh SX / Thiết Kế
-      if (batchCode && taskMap && taskMap.has(batchCode) && status !== 'err' && status !== 'hold') {
+      if (batchCode && taskMap && taskMap.has(batchCode) && status !== 'err' && status !== 'hold' && status !== 'done') {
         const linkedTask = taskMap.get(batchCode);
         const stInfo = deriveTaskWorkStageInfo(linkedTask);
         status = stInfo.stageKey;
@@ -9065,7 +9104,7 @@
       const text = lines.join('\n');
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text)
-          .then(() => showToast('📋 Đã copy báo cáo tiến độ dự án! Dán ngay vào Zalo/Email gửi cấp trên.'))
+          .then(() => showToast('📋 Đã copy Tổng Hợp Báo Cáo tiến độ dự án! Có thể dán ngay vào Zalo/Email.'))
           .catch(() => { prompt('Copy báo cáo tiến độ dự án:', text); });
       } else {
         prompt('Copy báo cáo tiến độ dự án:', text);
@@ -9435,7 +9474,7 @@
               <span class="text-xs font-semibold text-slate-600">(${stats.doneUnits.toLocaleString('vi-VN')} / ${stats.totalUnits.toLocaleString('vi-VN')} xong • ${stats.doingUnits.toLocaleString('vi-VN')} đang SX)</span>
             </div>
             <button type="button" onclick="copyBulkProgressReport()" class="px-3 py-1 rounded-lg bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-[11px] font-extrabold transition shadow-sm">
-              📋 Copy Báo Cáo Cấp Trên
+              📋 Tổng Hợp Báo Cáo
             </button>
           </div>
           <div class="w-full h-3 rounded-full bg-slate-200 overflow-hidden flex shadow-inner">
@@ -9595,18 +9634,28 @@
         }
 
         const fPct = fTotal > 0 ? Math.round((fDone / fTotal) * 100) : 0;
+        const isFloorAllDone = fTotal > 0 && fDone >= fTotal;
         const fDoingDetail = Object.entries(fDoingByItem).map(([k, v]) => `${v} ${k}`).join(', ');
         const isOpen = floorFilter !== 'ALL' || statusFilter !== 'ALL' || expandedBulkFloors.has(f);
         const batchBtnLabel = focusedItem ? `⚡ Chọn ${proj.batchSize || 5} căn (${escHtml(focusedItem.key)})` : `⚡ Chọn ${proj.batchSize || 5} căn tiếp theo`;
+        const floorCardBorder = isFloorAllDone ? 'border-emerald-400 ring-1 ring-emerald-200' : 'border-slate-200';
+        const floorHeaderBg = isFloorAllDone ? 'bg-emerald-50/90 hover:bg-emerald-100/70 border-emerald-200' : 'bg-[#F2F0E9]/70 hover:bg-[#F2F0E9] border-slate-200';
         return `
-          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div onclick="toggleBulkFloorExpand(${f})" class="px-4 py-2.5 bg-[#F2F0E9]/70 hover:bg-[#F2F0E9] border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 cursor-pointer">
+          <div class="bg-white rounded-2xl border ${floorCardBorder} shadow-sm overflow-hidden">
+            <div onclick="toggleBulkFloorExpand(${f})" class="px-4 py-2.5 ${floorHeaderBg} border-b flex flex-wrap items-center justify-between gap-2 cursor-pointer">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-xs font-extrabold text-[#0B3048]">${isOpen ? '▾' : '▸'} Tầng ${String(f).padStart(2, '0')} <span class="font-semibold text-slate-500">(${fActiveRooms} căn)</span></span>
+                <label onclick="event.stopPropagation()" title="${isFloorAllDone ? 'Tầng này đã hoàn thành tất cả — bấm để bỏ đánh dấu' : 'Tích để đánh dấu hoàn thành tất cả các phòng ở Tầng ' + String(f).padStart(2, '0')}" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg border cursor-pointer transition ${isFloorAllDone ? 'bg-emerald-600 text-white border-emerald-700 shadow-sm' : 'bg-white hover:bg-emerald-50 text-slate-700 border-slate-300'}">
+                  <input type="checkbox" ${isFloorAllDone ? 'checked' : ''} onchange="toggleBulkFloorAllDone(${f}, this.checked)" class="w-3.5 h-3.5 rounded accent-emerald-600 cursor-pointer" />
+                  <span class="text-[10px] font-extrabold">${isFloorAllDone ? '✅ Đã xong tầng' : 'Xong cả tầng'}</span>
+                </label>
+                <button type="button" onclick="event.stopPropagation(); openBulkFloorQuickCheckModal(${f})" title="Chọn nhanh từng hạng mục đã xong / chưa làm cho cả Tầng ${String(f).padStart(2, '0')} mà không cần tích từng phòng" class="px-2 py-0.5 rounded-lg bg-white hover:bg-amber-50 text-[#0B3048] border border-[#0B3048]/25 text-[10px] font-extrabold transition">
+                  ☑️ Mục chưa làm / Check mục
+                </button>
+                <span class="text-xs font-extrabold ${isFloorAllDone ? 'text-emerald-900' : 'text-[#0B3048]'}">${isOpen ? '▾' : '▸'} Tầng ${String(f).padStart(2, '0')} <span class="font-semibold text-slate-500">(${fActiveRooms} căn)</span></span>
                 <div class="w-24 h-2 rounded-full bg-slate-200 overflow-hidden">
                   <div class="h-full bg-emerald-500 transition-all" style="width:${fPct}%"></div>
                 </div>
-                <span class="text-[11px] font-bold text-slate-700">${fDone}/${fTotal} (${fPct}%)</span>
+                <span class="text-[11px] font-bold ${isFloorAllDone ? 'text-emerald-800' : 'text-slate-700'}">${fDone}/${fTotal} (${fPct}%)</span>
                 ${fDoing > 0 ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 text-[10px] font-bold">⚙️ Đang SX: ${escHtml(fDoingDetail || fDoing)}</span>` : ''}
                 ${fHold > 0 ? `<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-bold">⏸️ ${fHold} chờ SX</span>` : ''}
                 ${fErr > 0 ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">🔴 ${fErr} lỗi</span>` : ''}
@@ -9633,6 +9682,249 @@
       if (expandedBulkFloors.has(floor)) expandedBulkFloors.delete(floor);
       else expandedBulkFloors.add(floor);
       renderBulkMatrix();
+    }
+
+    function toggleBulkFloorAllDone(floor, markDone) {
+      if (!ensureEditAllowed('any')) { renderBulkMatrix(); return; }
+      const proj = getActiveBulkProject();
+      if (!proj) return;
+      const items = Array.isArray(proj.items) ? proj.items : [];
+      const activeItems = activeBulkItemFilter === 'ALL' ? items : items.filter(it => it.key === activeBulkItemFilter);
+      if (!activeItems.length) return;
+      const scopeLabel = activeBulkItemFilter === 'ALL' ? 'TẤT CẢ hạng mục' : `hạng mục "${activeItems[0].name} (${activeItems[0].key})"`;
+      const fLabel = 'Tầng ' + String(floor).padStart(2, '0');
+      const msg = markDone
+        ? `Đánh dấu HOÀN THÀNH TẤT CẢ ${scopeLabel} cho toàn bộ các phòng thi công ở ${fLabel}?`
+        : `Bỏ dấu hoàn thành ${scopeLabel} ở ${fLabel} (chuyển về Chưa cắt)?`;
+      if (!confirm(msg)) {
+        renderBulkMatrix();
+        return;
+      }
+      proj.cells = proj.cells || {};
+      const disabledRooms = proj.disabledRooms || {};
+      const rCount = getBulkFloorRoomCount(proj, floor);
+      let updatedRooms = 0;
+      for (let r = 1; r <= rCount; r++) {
+        const rk = `${floor}-${r}`;
+        if (disabledRooms[rk]) continue;
+        updatedRooms++;
+        activeItems.forEach(it => {
+          const q = getBulkCellQty(proj, floor, r, it);
+          if (q <= 0) return;
+          const ck = `${rk}-${it.key}`;
+          const prev = proj.cells[ck] || {};
+          const nextCell = { s: markDone ? 'done' : 'todo', b: prev.b || '', n: prev.n || '' };
+          if (prev.q !== undefined) nextCell.q = prev.q;
+          proj.cells[ck] = nextCell;
+        });
+      }
+      renderBulkMatrix();
+      persistBulkProjectToSheet(proj, false);
+      showToast(markDone
+        ? `✅ Đã check hoàn thành tất cả ${scopeLabel} cho ${fLabel} (${updatedRooms} căn)!`
+        : `↩️ Đã bỏ dấu hoàn thành ${fLabel} (${updatedRooms} căn).`);
+    }
+
+
+    let bulkFloorQuickCheckFloor = null;
+    let bulkFloorQuickCheckSelectedKeys = new Set();
+
+    function openBulkFloorQuickCheckModal(floor) {
+      if (!ensureEditAllowed('any')) return;
+      const proj = getActiveBulkProject();
+      if (!proj) return;
+      const items = Array.isArray(proj.items) ? proj.items : [];
+      if (!items.length) return;
+      bulkFloorQuickCheckFloor = floor;
+      const taskMap = new Map((appState.tasks || []).map(t => [t.code, t]));
+      const disabledRooms = proj.disabledRooms || {};
+      const rCount = getBulkFloorRoomCount(proj, floor);
+
+      let activeRoomCnt = 0;
+      const itemSummary = items.map(it => {
+        let total = 0, done = 0, doing = 0, hold = 0, todo = 0;
+        for (let r = 1; r <= rCount; r++) {
+          const rk = `${floor}-${r}`;
+          if (disabledRooms[rk]) continue;
+          const st = getBulkCellEffectiveState(proj, floor, r, it.key, taskMap);
+          if (st.qty <= 0) continue;
+          total += st.qty;
+          if (st.status === 'done') done += st.qty;
+          else if (st.status === 'doing') doing += st.qty;
+          else if (st.status === 'hold') hold += st.qty;
+          else todo += st.qty;
+        }
+        return { it, total, done, doing, hold, todo, isAllDone: total > 0 && done >= total };
+      });
+      for (let r = 1; r <= rCount; r++) { if (!disabledRooms[`${floor}-${r}`]) activeRoomCnt++; }
+
+      // Mặc định tích sẵn các hạng mục CHƯA LÀM XONG (nếu đã xong hết thì tích sẵn tất cả để dễ bỏ chọn mục chưa làm)
+      const undoneKeys = itemSummary.filter(x => !x.isAllDone).map(x => x.it.key);
+      bulkFloorQuickCheckSelectedKeys = new Set(undoneKeys.length ? undoneKeys : items.map(it => it.key));
+
+      document.getElementById('bfqcTitle').textContent = `☑️ Check Nhanh Hạng Mục — Tầng ${String(floor).padStart(2, '0')}`;
+      document.getElementById('bfqcSubtitle').textContent = `${proj.name} • ${activeRoomCnt} phòng thi công — tích chọn các hạng mục cần cập nhật hàng loạt cho cả tầng.`;
+      renderBulkFloorQuickCheckList(itemSummary);
+      document.getElementById('modalBulkFloorQuickCheck')?.classList.remove('hidden');
+    }
+
+    function closeBulkFloorQuickCheckModal() {
+      document.getElementById('modalBulkFloorQuickCheck')?.classList.add('hidden');
+    }
+
+    function renderBulkFloorQuickCheckList(cachedSummary = null) {
+      const box = document.getElementById('bfqcItemsList');
+      const proj = getActiveBulkProject();
+      if (!box || !proj || bulkFloorQuickCheckFloor === null) return;
+      const floor = bulkFloorQuickCheckFloor;
+      const items = Array.isArray(proj.items) ? proj.items : [];
+      let itemSummary = cachedSummary;
+      if (!itemSummary) {
+        const taskMap = new Map((appState.tasks || []).map(t => [t.code, t]));
+        const disabledRooms = proj.disabledRooms || {};
+        const rCount = getBulkFloorRoomCount(proj, floor);
+        itemSummary = items.map(it => {
+          let total = 0, done = 0, doing = 0, hold = 0, todo = 0;
+          for (let r = 1; r <= rCount; r++) {
+            const rk = `${floor}-${r}`;
+            if (disabledRooms[rk]) continue;
+            const st = getBulkCellEffectiveState(proj, floor, r, it.key, taskMap);
+            if (st.qty <= 0) continue;
+            total += st.qty;
+            if (st.status === 'done') done += st.qty;
+            else if (st.status === 'doing') doing += st.qty;
+            else if (st.status === 'hold') hold += st.qty;
+            else todo += st.qty;
+          }
+          return { it, total, done, doing, hold, todo, isAllDone: total > 0 && done >= total };
+        });
+      }
+
+      box.innerHTML = itemSummary.map(({ it, total, done, doing, hold, todo, isAllDone }) => {
+        const checked = bulkFloorQuickCheckSelectedKeys.has(it.key);
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        const badge = isAllDone
+          ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[10px]">✅ Đã xong 100%</span>'
+          : (done > 0 || doing > 0
+            ? `<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-900 font-extrabold text-[10px]">⚙️ Xong ${done}/${total} (${pct}%)</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-extrabold text-[10px]">⬜ Chưa làm (${todo})</span>`);
+        return `
+          <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border cursor-pointer transition ${checked ? 'bg-emerald-50/60 border-emerald-400 shadow-sm' : 'bg-white border-slate-200 hover:border-slate-300'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleBulkFloorQuickCheckKey('${escAttr(it.key)}', this.checked)" class="w-4 h-4 rounded accent-[#0B3048] cursor-pointer shrink-0" />
+              <span class="px-1.5 py-0.5 rounded bg-[#0B3048] text-[#B9F12F] font-extrabold text-[10px] shrink-0">${escHtml(it.key)}</span>
+              <span class="font-extrabold text-slate-900 truncate">${escHtml(it.name)}</span>
+            </div>
+            <div class="shrink-0">${badge}</div>
+          </label>`;
+      }).join('');
+    }
+
+    function toggleBulkFloorQuickCheckKey(key, isChecked) {
+      if (isChecked) bulkFloorQuickCheckSelectedKeys.add(key);
+      else bulkFloorQuickCheckSelectedKeys.delete(key);
+      renderBulkFloorQuickCheckList();
+    }
+
+    function selectBulkFloorQuickCheckItems(mode) {
+      const proj = getActiveBulkProject();
+      if (!proj || bulkFloorQuickCheckFloor === null) return;
+      const items = Array.isArray(proj.items) ? proj.items : [];
+      if (mode === 'all') {
+        bulkFloorQuickCheckSelectedKeys = new Set(items.map(it => it.key));
+      } else if (mode === 'none') {
+        bulkFloorQuickCheckSelectedKeys = new Set();
+      } else if (mode === 'undone') {
+        const floor = bulkFloorQuickCheckFloor;
+        const taskMap = new Map((appState.tasks || []).map(t => [t.code, t]));
+        const disabledRooms = proj.disabledRooms || {};
+        const rCount = getBulkFloorRoomCount(proj, floor);
+        const undone = [];
+        items.forEach(it => {
+          let total = 0, done = 0;
+          for (let r = 1; r <= rCount; r++) {
+            const rk = `${floor}-${r}`;
+            if (disabledRooms[rk]) continue;
+            const st = getBulkCellEffectiveState(proj, floor, r, it.key, taskMap);
+            if (st.qty <= 0) continue;
+            total += st.qty;
+            if (st.status === 'done') done += st.qty;
+          }
+          if (total > 0 && done < total) undone.push(it.key);
+        });
+        bulkFloorQuickCheckSelectedKeys = new Set(undone);
+      }
+      renderBulkFloorQuickCheckList();
+    }
+
+    function applyBulkFloorQuickCheckStatus(newStatus) {
+      if (!ensureEditAllowed('any')) return;
+      const proj = getActiveBulkProject();
+      if (!proj || bulkFloorQuickCheckFloor === null) return;
+      const keys = Array.from(bulkFloorQuickCheckSelectedKeys);
+      if (!keys.length) {
+        showToast('Hãy tích chọn ít nhất 1 hạng mục trong danh sách!', 'warning');
+        return;
+      }
+      const floor = bulkFloorQuickCheckFloor;
+      const items = (proj.items || []).filter(it => bulkFloorQuickCheckSelectedKeys.has(it.key));
+      const disabledRooms = proj.disabledRooms || {};
+      const rCount = getBulkFloorRoomCount(proj, floor);
+      proj.cells = proj.cells || {};
+      let updatedRooms = 0;
+      for (let r = 1; r <= rCount; r++) {
+        const rk = `${floor}-${r}`;
+        if (disabledRooms[rk]) continue;
+        updatedRooms++;
+        items.forEach(it => {
+          const q = getBulkCellQty(proj, floor, r, it);
+          if (q <= 0) return;
+          const ck = `${rk}-${it.key}`;
+          const prev = proj.cells[ck] || {};
+          const nextCell = { s: newStatus, b: newStatus === 'todo' ? '' : (prev.b || ''), n: prev.n || '' };
+          if (prev.q !== undefined) nextCell.q = prev.q;
+          proj.cells[ck] = nextCell;
+        });
+      }
+      expandedBulkFloors.add(floor);
+      closeBulkFloorQuickCheckModal();
+      renderBulkMatrix();
+      persistBulkProjectToSheet(proj, false);
+      const stLabel = newStatus === 'done' ? 'Hoàn thành (Xanh)' : (newStatus === 'hold' ? 'Chờ SX (Tím)' : 'Chưa làm (Xám)');
+      showToast(`✅ Tầng ${String(floor).padStart(2, '0')}: Đã đặt ${items.map(x => x.key).join(', ')} → ${stLabel} cho ${updatedRooms} căn!`);
+    }
+
+    function selectUndoneRoomsFromFloorQuickCheck() {
+      const proj = getActiveBulkProject();
+      if (!proj || bulkFloorQuickCheckFloor === null) return;
+      const keys = Array.from(bulkFloorQuickCheckSelectedKeys);
+      if (!keys.length) {
+        showToast('Hãy tích chọn ít nhất 1 hạng mục chưa làm để chọn phòng!', 'warning');
+        return;
+      }
+      const floor = bulkFloorQuickCheckFloor;
+      const taskMap = new Map((appState.tasks || []).map(t => [t.code, t]));
+      const disabledRooms = proj.disabledRooms || {};
+      const rCount = getBulkFloorRoomCount(proj, floor);
+      selectedBulkRoomKeys.clear();
+      for (let r = 1; r <= rCount; r++) {
+        const rk = `${floor}-${r}`;
+        if (disabledRooms[rk]) continue;
+        const hasUndone = keys.some(k => {
+          const st = getBulkCellEffectiveState(proj, floor, r, k, taskMap);
+          return st.qty > 0 && st.status !== 'done';
+        });
+        if (hasUndone) selectedBulkRoomKeys.add(rk);
+      }
+      if (keys.length === 1) activeBulkItemFilter = keys[0];
+      expandedBulkFloors.add(floor);
+      closeBulkFloorQuickCheckModal();
+      renderBulkProjectsWorkspace();
+      if (selectedBulkRoomKeys.size === 0) {
+        showToast(`🎉 Tầng ${String(floor).padStart(2, '0')} không còn phòng nào chưa làm ở các mục đã chọn!`, 'info');
+      } else {
+        showToast(`⚡ Đã chọn nhanh ${selectedBulkRoomKeys.size} phòng chưa làm ở Tầng ${String(floor).padStart(2, '0')} (${keys.join(', ')}) — bấm "🏭 Đẩy Lệnh SX" để cắt ngay!`);
+      }
     }
 
     function toggleBulkRoomSelect(floor, room) {
