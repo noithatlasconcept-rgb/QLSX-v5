@@ -405,7 +405,7 @@
         </div>
 
         <p class="text-xs text-slate-600 leading-relaxed">
-          Nhập tên đăng nhập để gửi yêu cầu cấp lại mật khẩu tới Quản trị viên (tự động báo qua Zalo nếu đã kết nối).
+          Nhập tên đăng nhập để gửi yêu cầu cấp lại mật khẩu tới Quản trị viên (tự động báo qua Telegram nếu đã kết nối).
         </p>
 
         <div>
@@ -523,6 +523,11 @@
             <span class="sb-label truncate flex-1 text-left">Bàn Giao Hàng Hóa</span>
             <span id="tabHandoverCountBadge" class="sb-badge sb-label px-1.5 py-0.5 rounded-full bg-amber-400/20 text-[#B9F12F] text-[10px] font-extrabold">0</span>
           </button>
+          <button id="sbNav-kho-hang" type="button" onclick="switchTab('kho-hang')" class="sb-nav-btn" title="Kho Thành Phẩm, Xuất Công Trình & Kiểm Tra Chéo Công Đoạn">
+            <span class="text-base shrink-0">📦</span>
+            <span class="sb-label truncate flex-1 text-left">Kho &amp; Xuất Công Trình</span>
+            <span id="tabKhoAlertBadge" class="sb-badge sb-label px-1.5 py-0.5 rounded-full bg-emerald-400/20 text-[#B9F12F] text-[10px] font-extrabold">0</span>
+          </button>
 
           <p class="sb-group-title px-2.5 pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#F2F0E9]/45">Công suất &amp; Hiệu suất</p>
           <button id="sbNav-may-cong-suat" type="button" onclick="switchTab('can-bang')" class="sb-nav-btn" title="Máy, Công Suất & KPI">
@@ -550,8 +555,8 @@
           <button id="btnOpenPrintPlan" type="button" onclick="openPrintPlanModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#F2F0E9] text-[11px] font-bold transition flex items-center justify-center gap-1" title="Xem trước và in Kế hoạch sản xuất ngày (A4 ngang)">
             <span>🖨️</span><span>In KHSX</span>
           </button>
-          <button id="btnOpenZaloModal" type="button" onclick="openZaloModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#F2F0E9] text-[11px] font-bold transition flex items-center justify-center gap-1" title="Tổng hợp bản tin nhắc việc và gửi qua Zalo">
-            <span>💬</span><span>Zalo</span>
+          <button id="btnOpenTelegramModal" type="button" onclick="openTelegramModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#F2F0E9] text-[11px] font-bold transition flex items-center justify-center gap-1" title="Tổng hợp bản tin nhắc việc và gửi qua Telegram">
+            <span>✈️</span><span>Telegram</span>
           </button>
           <button id="btnCopyTsv" type="button" onclick="copyCurrentSheetTSV()" class="px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-[#F2F0E9]/80 text-[11px] font-medium transition text-center" title="Sao chép bảng dán vào Sheet">
             📋 Copy TSV
@@ -1512,6 +1517,135 @@
       <div id="handoverListContainer" class="space-y-2.5"></div>
     </section>
 
+    <!-- TAB KHO THÀNH PHẨM, XUẤT CÔNG TRÌNH & KIỂM TRA CHÉO LOGIC (v6.14) -->
+    <section id="panel-kho-hang" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 bg-gradient-to-r from-[#0B3048] via-[#103F5C] to-[#0B3048] text-white flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+              <span>📦</span>
+              <span>Quản Lý Kho Thành Phẩm, Xuất Công Trình &amp; Kiểm Tra Chéo Logic</span>
+            </h2>
+            <p class="text-xs text-[#F2F0E9]/80 mt-0.5">Theo dõi <strong>Hàng chưa sản xuất</strong>, <strong>Tồn kho xưởng</strong>, <strong>Đã xuất công trình</strong> và tự động <strong>kiểm tra chéo công đoạn</strong> để ngăn chặn sản xuất thừa.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="runWarehouseAuditNow(true)" class="px-3 py-1.5 rounded-xl bg-[#B9F12F] text-[#0B3048] text-xs font-extrabold hover:brightness-95 transition flex items-center gap-1.5 shadow-sm">
+              <span>🔍</span><span>Quét Kiểm Tra Chéo</span>
+            </button>
+            <button type="button" onclick="setWarehouseFilterBucket('alerts')" class="px-3 py-1.5 rounded-xl bg-rose-500/90 hover:bg-rose-500 text-white text-xs font-bold transition flex items-center gap-1.5">
+              <span>🚨</span><span>Xem Cảnh Báo (<span id="whHeaderAlertCount">0</span>)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bảng tổng hợp cảnh báo chéo công đoạn -->
+        <div id="warehouseAuditBanner" class="p-3.5 border-b border-slate-200 bg-slate-50/80"></div>
+
+        <!-- Bộ lọc nhanh (responsive flex-wrap, không cuộn ngang) -->
+        <div class="p-3.5 bg-white space-y-3">
+          <div class="flex flex-wrap items-center gap-2" id="warehouseBucketFilterBar">
+            <button type="button" data-wh-bucket="ALL" onclick="setWarehouseFilterBucket('ALL')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-[#0B3048] bg-[#0B3048] text-white transition">Tất cả (<span id="whCountAll">0</span>)</button>
+            <button type="button" data-wh-bucket="not-produced" onclick="setWarehouseFilterBucket('not-produced')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">⏳ Chưa sản xuất (<span id="whCountNotProd">0</span>)</button>
+            <button type="button" data-wh-bucket="in-prod" onclick="setWarehouseFilterBucket('in-prod')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 transition">⚙️ Đang sản xuất (<span id="whCountInProd">0</span>)</button>
+            <button type="button" data-wh-bucket="in-stock" onclick="setWarehouseFilterBucket('in-stock')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 transition">📦 Tồn kho xưởng (<span id="whCountInStock">0</span>)</button>
+            <button type="button" data-wh-bucket="shipped" onclick="setWarehouseFilterBucket('shipped')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">🚚 Đã xuất công trình (<span id="whCountShipped">0</span>)</button>
+            <button type="button" data-wh-bucket="alerts" onclick="setWarehouseFilterBucket('alerts')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 transition">🚨 Có cảnh báo logic (<span id="whCountAlerts">0</span>)</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="warehouseSearchInput" type="text" oninput="renderWarehouseTab()" placeholder="🔎 Tìm theo mã CV, khách hàng, hạng mục, vị trí kho..." class="sm:col-span-2 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:ring-2 focus:ring-[#0B3048] outline-none" />
+            <select id="warehouseProjectFilter" onchange="renderWarehouseTab()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white focus:ring-2 focus:ring-[#0B3048] outline-none">
+              <option value="ALL">📂 Tất cả Dự án / Khách hàng</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Danh sách thẻ kho & xuất công trình (lưới responsive 1-2 cột, không cuộn ngang) -->
+      <div id="warehouseListContainer" class="grid grid-cols-1 xl:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- MODAL CẬP NHẬT KHO & XUẤT CÔNG TRÌNH (v6.14) -->
+    <div id="modalWarehouseUpdate" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3">
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[92vh] overflow-y-auto">
+        <div class="p-4 bg-[#0B3048] text-white flex items-center justify-between gap-2 sticky top-0 z-10">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2"><span>📦</span><span>Cập Nhật Kho &amp; Xuất Công Trình</span></h3>
+            <p id="whModalTaskSubtitle" class="text-[11px] text-[#F2F0E9]/80 mt-0.5"></p>
+          </div>
+          <button type="button" onclick="closeWarehouseModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-sm">✕</button>
+        </div>
+
+        <div class="p-4 space-y-3.5 text-xs">
+          <input type="hidden" id="whModalTaskCode" />
+
+          <!-- Tóm tắt công đoạn hiện tại -->
+          <div id="whModalStageSummary" class="p-2.5 rounded-xl bg-[#F2F0E9] border border-slate-200 text-[11px] text-slate-700"></div>
+
+          <!-- 4 ô số lượng cốt lõi -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">SL Kế Hoạch</label>
+              <input id="whInputPlan" type="number" min="0" step="any" oninput="validateWarehouseModalLive()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs font-bold text-slate-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-blue-700 mb-1">SL Đã SX</label>
+              <input id="whInputProduced" type="number" min="0" step="any" oninput="autoCalcWarehouseStock(); validateWarehouseModalLive();" class="w-full rounded-xl border border-blue-300 px-2.5 py-2 text-xs font-bold text-blue-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-amber-700 mb-1">SL Tồn Kho</label>
+              <input id="whInputInStock" type="number" min="0" step="any" oninput="validateWarehouseModalLive()" class="w-full rounded-xl border border-amber-300 px-2.5 py-2 text-xs font-bold text-amber-900" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-emerald-700 mb-1">SL Đã Xuất CT</label>
+              <input id="whInputShipped" type="number" min="0" step="any" oninput="autoCalcWarehouseStock(); validateWarehouseModalLive();" class="w-full rounded-xl border border-emerald-300 px-2.5 py-2 text-xs font-bold text-emerald-900" />
+            </div>
+          </div>
+
+          <!-- Cảnh báo logic trực tiếp -->
+          <div id="whModalLiveValidation" class="rounded-xl p-2.5 text-[11px]"></div>
+
+          <!-- Checkbox ghi đè khi có lỗi logic nghiêm trọng -->
+          <label id="whModalForceWrap" class="hidden items-start gap-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] cursor-pointer">
+            <input id="whInputForceOverride" type="checkbox" class="mt-0.5 rounded border-rose-400" />
+            <span><strong>Tôi đã kiểm tra thực tế tại xưởng</strong> và xác nhận muốn lưu dù hệ thống báo lệch công đoạn.</span>
+          </label>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Vị Trí Lưu Kho</label>
+              <input id="whInputLocation" type="text" placeholder="VD: Kệ B2, Khu chờ sơn, Bãi xuất..." class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Đơn Vị VC / Người Nhận CT</label>
+              <input id="whInputReceiver" type="text" placeholder="VD: Xe tải anh Minh / Đội lắp đặt CT..." class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Ngày Nhập Kho</label>
+              <input id="whInputStockInDate" type="date" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Ngày Xuất Công Trình</label>
+              <input id="whInputShippedDate" type="date" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Ghi Chú Kho &amp; Công Trình</label>
+            <textarea id="whInputNote" rows="2" placeholder="Ghi chú tình trạng kiện hàng, thiếu phụ kiện, lý do chưa xuất..." class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-xs"></textarea>
+          </div>
+        </div>
+
+        <div class="p-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 sticky bottom-0">
+          <button type="button" onclick="quickFillShipAllInModal()" class="px-3 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold transition">🚚 Điền Xuất Hết Đi CT</button>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeWarehouseModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-bold hover:bg-slate-100">Đóng</button>
+            <button type="button" onclick="saveWarehouseModal()" class="px-4 py-2 rounded-xl bg-[#0B3048] hover:bg-[#103F5C] text-[#B9F12F] text-xs font-extrabold shadow-sm transition">💾 Lưu Kho &amp; Xuất CT</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- TAB 6: KPI HẰNG THÁNG CHO TỪNG NHÂN VIÊN (v5.2) -->
     <section id="panel-kpi" class="tab-panel hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -2321,129 +2455,118 @@
     </div>
   </div>
 
-  <!-- Modal Nhắc Việc Qua Zalo -->
-  <div id="modalZaloReminder" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- Modal Nhắc Việc Qua Telegram -->
+  <div id="modalTelegramReminder" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-5 shadow-xl border border-slate-200 space-y-4 max-h-[92vh] overflow-y-auto custom-scrollbar">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
         <div>
-          <h3 class="text-base font-bold text-blue-900 flex items-center gap-2"><span>💬</span><span>Tích Hợp Nhắc Việc Qua Zalo</span></h3>
-          <p class="text-[11px] text-slate-500">Soạn tự động bản tin nhắc việc theo tiến độ thực tế để dán vào nhóm Zalo hoặc gửi tự động hằng ngày.</p>
+          <h3 class="text-base font-bold text-[#0B3048] flex items-center gap-2"><span>✈️</span><span>Tích Hợp Nhắc Việc Qua Telegram</span></h3>
+          <p class="text-[11px] text-slate-500">Soạn tự động bản tin nhắc việc theo tiến độ thực tế để gửi trực tiếp qua Telegram Bot hoặc tự động hằng ngày.</p>
         </div>
-        <button type="button" onclick="closeZaloModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2 py-1">✕</button>
+        <button type="button" onclick="closeTelegramModal()" class="text-slate-400 hover:text-slate-600 text-sm font-bold px-2 py-1">✕</button>
       </div>
 
       <!-- Inner Modal Tabs -->
       <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
-        <button id="zaloTabBtnSend" type="button" onclick="switchZaloModalTab('send')" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold transition">
+        <button id="tgTabBtnSend" type="button" onclick="switchTelegramModalTab('send')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold transition">
           1. Soạn &amp; Gửi Nhắc Việc
         </button>
-        <button id="zaloTabBtnConfig" type="button" onclick="switchZaloModalTab('config')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
-          2. ⚙️ Cài Đặt Gửi Tự Động (Zalo Bot / Webhook / OA)
+        <button id="tgTabBtnConfig" type="button" onclick="switchTelegramModalTab('config')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+          2. ⚙️ Cài Đặt Gửi Tự Động (Telegram Bot / Webhook)
         </button>
       </div>
 
       <!-- Panel 1: Compose & Send -->
-      <div id="zaloPaneSend" class="space-y-3 text-xs">
+      <div id="tgPaneSend" class="space-y-3 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label for="zaloScopeSelect" class="block font-semibold text-slate-700 mb-1">Phạm vi bản tin nhắc việc</label>
-            <select id="zaloScopeSelect" onchange="refreshZaloMessagePreview()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium">
+            <label for="tgScopeSelect" class="block font-semibold text-slate-700 mb-1">Phạm vi bản tin nhắc việc</label>
+            <select id="tgScopeSelect" onchange="refreshTelegramMessagePreview()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium">
               <option value="all">Toàn xưởng (Ưu tiên Gấp / Chờ SX / Quá hạn / Cận hạn)</option>
               <option value="thiet-ke">Chỉ Bộ Phận Thiết Kế</option>
               <option value="san-xuat">Chỉ Bộ Phận Sản Xuất</option>
               <option value="project">Lọc theo 1 Dự Án / Khách Hàng cụ thể</option>
             </select>
           </div>
-          <div id="zaloProjectWrap" class="hidden">
-            <label for="zaloProjectSelect" class="block font-semibold text-indigo-800 mb-1">Chọn Dự Án / Khách Hàng</label>
-            <select id="zaloProjectSelect" onchange="refreshZaloMessagePreview()" class="w-full rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs font-medium"></select>
+          <div id="tgProjectWrap" class="hidden">
+            <label for="tgProjectSelect" class="block font-semibold text-indigo-800 mb-1">Chọn Dự Án / Khách Hàng</label>
+            <select id="tgProjectSelect" onchange="refreshTelegramMessagePreview()" class="w-full rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs font-medium"></select>
           </div>
         </div>
 
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label for="zaloMessagePreview" class="font-semibold text-slate-700">Nội dung bản tin Zalo (có thể chỉnh sửa trước khi gửi)</label>
-            <span id="zaloCharCount" class="text-[11px] text-slate-500 font-mono">0 / 2000 ký tự</span>
+            <label for="tgMessagePreview" class="font-semibold text-slate-700">Nội dung bản tin Telegram (có thể chỉnh sửa trước khi gửi)</label>
+            <span id="tgCharCount" class="text-[11px] text-slate-500 font-mono">0 / 4096 ký tự</span>
           </div>
-          <textarea id="zaloMessagePreview" rows="10" oninput="updateZaloCharCount()" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-blue-500 p-3 text-xs font-mono leading-relaxed text-slate-800"></textarea>
+          <textarea id="tgMessagePreview" rows="10" oninput="updateTelegramCharCount()" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-sky-500 p-3 text-xs font-mono leading-relaxed text-slate-800"></textarea>
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="copyZaloMessage()" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
-              📋 Sao Chép Dán Vào Nhóm Zalo
+            <button type="button" onclick="copyTelegramMessage()" class="px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+              📋 Sao Chép Dán Vào Nhóm Telegram
             </button>
-            <a href="https://chat.zalo.me/" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 text-xs font-bold transition">
-              💬 Mở Zalo Chat ↗
+            <a href="https://web.telegram.org/" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 border border-sky-300 text-xs font-bold transition">
+              ✈️ Mở Telegram Web ↗
             </a>
           </div>
-          <button id="btnSendZaloAuto" type="button" onclick="triggerSendZaloNow()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition shadow-sm">
-            🚀 Gửi Tự Động Qua Zalo
+          <button id="btnSendTelegramAuto" type="button" onclick="triggerSendTelegramNow()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition shadow-sm">
+            🚀 Gửi Tự Động Qua Telegram
           </button>
         </div>
       </div>
 
       <!-- Panel 2: Auto-Send Settings -->
-      <div id="zaloPaneConfig" class="hidden space-y-3.5 text-xs">
-        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 text-blue-900 space-y-1">
-          <p class="font-bold">💡 Chọn phương thức gửi tự động từ Google Apps Script:</p>
-          <p>• <strong>🤖 Zalo Bot (Bot QLSX v4 — Khuyên dùng)</strong>: đã nạp sẵn Bot Token mới nhất. Chỉ cần nhập <code>chat_id</code> người nhận hoặc nhóm (<code>zgr-...</code>) là gửi trực tiếp.</p>
-          <p>• <strong>Webhook / Zalo OA API v3</strong>: tùy chọn dự phòng qua n8n, Make hoặc Official Account doanh nghiệp.</p>
+      <div id="tgPaneConfig" class="hidden space-y-3.5 text-xs">
+        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-sky-950 space-y-1">
+          <p class="font-bold">💡 Cách kết nối Telegram Bot trong 1 phút (miễn phí, ổn định 100%):</p>
+          <p>1. Mở <strong>@BotFather</strong> trên Telegram → gõ <code>/newbot</code> để tạo Bot và sao chép <strong>Bot Token</strong>.</p>
+          <p>2. Nhắn <code>/start</code> cho Bot (hoặc thêm Bot vào nhóm xưởng) → dán Token vào ô dưới rồi bấm <strong>🔍 Kiểm Tra Bot &amp; Lấy Chat ID</strong>.</p>
+          <p>3. Bấm <strong>💾 Lưu Cấu Hình Telegram</strong> (và bật lịch tự động hằng ngày nếu muốn gửi đúng giờ).</p>
         </div>
 
         <div>
-          <label for="zaloModeSelect" class="block font-semibold text-slate-700 mb-1">Phương thức kết nối Zalo</label>
-          <select id="zaloModeSelect" onchange="toggleZaloModeFields()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold">
-            <option value="bot">🤖 Zalo Bot Platform (Bot QLSX v4 — Khuyên dùng)</option>
-            <option value="webhook">Webhook trung gian (n8n / Make / Zalo Group Bot)</option>
-            <option value="oa">Zalo Official Account (Open API v3)</option>
+          <label for="tgModeSelect" class="block font-semibold text-slate-700 mb-1">Phương thức kết nối Telegram</label>
+          <select id="tgModeSelect" onchange="toggleTelegramModeFields()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold">
+            <option value="bot">✈️ Telegram Bot API (@BotFather — Khuyên dùng)</option>
+            <option value="webhook">Webhook trung gian (n8n / Make / Server riêng)</option>
           </select>
         </div>
 
-        <div id="zaloBotFields" class="space-y-2.5">
+        <div id="tgBotFields" class="space-y-2.5">
           <div>
-            <label for="inpZaloBotToken" class="block font-semibold text-slate-700 mb-1">
-              Zalo Bot Token (Bot QLSX v4) <span id="zaloBotTokenStatus" class="text-emerald-700 font-normal"></span>
+            <label for="inpTgBotToken" class="block font-semibold text-slate-700 mb-1">
+              Telegram Bot Token (@BotFather) <span id="tgBotTokenStatus" class="text-emerald-700 font-normal"></span>
             </label>
-            <input id="inpZaloBotToken" type="password" placeholder="Đã cấu hình sẵn Token mới của Bot QLSX v4 (để trống để giữ nguyên, hoặc dán token mới)..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono" />
+            <input id="inpTgBotToken" type="password" placeholder="VD: 1234567890:AAHxxxxxxxxxxxxxxxxxxxxxxxxxxxxx (để trống nếu giữ nguyên token đã lưu)..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono" />
           </div>
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
-              <label for="inpZaloBotChatIds" class="font-semibold text-slate-700">Danh sách Chat ID người nhận / nhóm Zalo (mỗi ID 1 dòng)</label>
-              <button id="btnTestZaloBot" type="button" onclick="testZaloBotConnection()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition">
+              <label for="inpTgBotChatIds" class="font-semibold text-slate-700">Danh sách Chat ID người nhận / nhóm Telegram (mỗi ID 1 dòng)</label>
+              <button id="btnTestTgBot" type="button" onclick="testTelegramBotConnection()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition">
                 🔍 Kiểm Tra Bot &amp; Lấy Chat ID
               </button>
             </div>
-            <textarea id="inpZaloBotChatIds" rows="3" placeholder="Dán Chat ID cá nhân hoặc ID nhóm (VD: zgr-7e3d9b1a5c2f80e4d6a1)&#10;Mẹo: Nhắn 1 tin bất kỳ cho Bot QLSX v4 trên Zalo rồi bấm 'Kiểm Tra Bot &amp; Lấy Chat ID' để tự điền." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono"></textarea>
-            <div id="zaloBotTestResult" class="hidden mt-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium"></div>
+            <textarea id="inpTgBotChatIds" rows="3" placeholder="Dán Chat ID cá nhân (VD: 5123456789) hoặc ID nhóm (VD: -1001987654321)&#10;Mẹo: Nhắn /start cho Bot hoặc gửi 1 tin trong nhóm có Bot rồi bấm 'Kiểm Tra Bot &amp; Lấy Chat ID' để tự điền." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono"></textarea>
+            <div id="tgBotTestResult" class="hidden mt-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium"></div>
           </div>
         </div>
 
-        <div id="zaloWebhookFields" class="hidden space-y-2">
-          <label for="inpZaloWebhookUrl" class="block font-semibold text-slate-700">Webhook URL (POST JSON)</label>
-          <input id="inpZaloWebhookUrl" type="url" placeholder="https://n8n.domain.com/webhook/zalo-nhac-viec" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono" />
-          <p class="text-[11px] text-slate-500">Apps Script gửi JSON gồm: <code>{ title, text, timestamp, sheetUrl }</code>.</p>
-        </div>
-
-        <div id="zaloOaFields" class="hidden space-y-2.5">
-          <div>
-            <label for="inpZaloOaToken" class="block font-semibold text-slate-700 mb-1">Zalo OA Access Token <span id="zaloOaTokenStatus" class="text-emerald-700 font-normal"></span></label>
-            <input id="inpZaloOaToken" type="password" placeholder="Nhập Access Token Zalo OA (để trống nếu giữ nguyên token cũ)..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono" />
-          </div>
-          <div>
-            <label for="inpZaloOaUserIds" class="block font-semibold text-slate-700 mb-1">Danh sách Zalo User ID người nhận (mỗi ID 1 dòng)</label>
-            <textarea id="inpZaloOaUserIds" rows="3" placeholder="1234567890123456789&#10;9876543210987654321" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono"></textarea>
-          </div>
+        <div id="tgWebhookFields" class="hidden space-y-2">
+          <label for="inpTgWebhookUrl" class="block font-semibold text-slate-700">Webhook URL (POST JSON)</label>
+          <input id="inpTgWebhookUrl" type="url" placeholder="https://n8n.domain.com/webhook/telegram-nhac-viec" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono" />
+          <p class="text-[11px] text-slate-500">Apps Script gửi JSON gồm: <code>{ channel: "telegram", title, text, timestamp, sheetUrl }</code>.</p>
         </div>
 
         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
           <label class="inline-flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
-            <input id="chkZaloAutoDaily" type="checkbox" class="rounded text-blue-600" />
-            <span>⏰ Tự động gửi nhắc việc Zalo hằng ngày</span>
+            <input id="chkTgAutoDaily" type="checkbox" class="rounded text-sky-600" />
+            <span>⏰ Tự động gửi nhắc việc Telegram hằng ngày</span>
           </label>
           <div class="flex items-center gap-2">
-            <label for="selZaloAutoHour" class="text-slate-600 font-semibold">Khung giờ gửi:</label>
-            <select id="selZaloAutoHour" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold">
+            <label for="selTgAutoHour" class="text-slate-600 font-semibold">Khung giờ gửi:</label>
+            <select id="selTgAutoHour" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-bold">
               <option value="7">07:00 sáng</option>
               <option value="8">08:00 sáng</option>
               <option value="13">13:00 chiều</option>
@@ -2453,8 +2576,8 @@
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-          <button type="button" onclick="closeZaloModal()" class="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Đóng</button>
-          <button id="btnSaveZaloConfig" type="button" onclick="saveZaloSettings()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">💾 Lưu Cấu Hình Zalo</button>
+          <button type="button" onclick="closeTelegramModal()" class="px-3.5 py-2 rounded-lg border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">Đóng</button>
+          <button id="btnSaveTgConfig" type="button" onclick="saveTelegramSettings()" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">💾 Lưu Cấu Hình Telegram</button>
         </div>
       </div>
     </div>
@@ -2594,7 +2717,7 @@
             </label>
             <label class="flex items-start gap-2 p-2 rounded-lg border border-slate-200 hover:bg-amber-50/50 cursor-pointer">
               <input id="chkPermSettings" type="checkbox" class="mt-0.5 rounded text-amber-600" />
-              <span><strong class="text-amber-900 block">⚙️ Cấu Hình &amp; Phân Quyền</strong><span class="text-[11px] text-slate-500">Cài đặt Zalo &amp; quản lý tài khoản cá nhân</span></span>
+              <span><strong class="text-amber-900 block">⚙️ Cấu Hình &amp; Phân Quyền</strong><span class="text-[11px] text-slate-500">Cài đặt Telegram &amp; quản lý tài khoản cá nhân</span></span>
             </label>
             <label class="flex items-start gap-2 p-2 rounded-lg border border-purple-200 bg-purple-50/40 hover:bg-purple-50 cursor-pointer">
               <input id="chkPermOnlyOwn" type="checkbox" class="mt-0.5 rounded text-purple-600" />
@@ -2732,7 +2855,7 @@
       machines: ['CNC 1', 'CNC 2', 'CNC 3', 'CNC 4', 'Panel Saw 1', 'Panel Saw 2', 'Dán cạnh 1', 'Dán cạnh 2', 'Dán cạnh 3', 'Khoan 6 Mặt 1', 'Khoan 6 Mặt 2']
     };
 
-    let appState = { tasks: [], catalogs: JSON.parse(JSON.stringify(DEFAULT_CATALOGS)), machineLogs: [], machineCapacities: {}, bulkProjects: [], handovers: [] };
+    let appState = { tasks: [], catalogs: JSON.parse(JSON.stringify(DEFAULT_CATALOGS)), machineLogs: [], machineCapacities: {}, bulkProjects: [], handovers: [], warehouseRecords: [] };
     let selectedFormMachines = [];
     let editingRowMachineCode = null;
     let editingRowMachinesTemp = [];
@@ -4614,37 +4737,39 @@
     }
 
 
-    // ==================== v4.3: TÍCH HỢP NHẮC VIỆC QUA ZALO ====================
-    const LOCAL_ZALO_CFG_KEY = 'compact_zalo_cfg_v43';
+    // ==================== v6.13: TÍCH HỢP NHẮC VIỆC QUA TELEGRAM ====================
+    const LOCAL_TELEGRAM_CFG_KEY = 'compact_telegram_cfg_v613';
 
-    function openZaloModal() {
-      populateZaloProjectSelect();
-      switchZaloModalTab('send');
-      refreshZaloMessagePreview();
-      loadZaloSettingsIntoUI();
-      document.getElementById('modalZaloReminder')?.classList.remove('hidden');
+    function openTelegramModal() {
+      populateTelegramProjectSelect();
+      switchTelegramModalTab('send');
+      refreshTelegramMessagePreview();
+      loadTelegramSettingsIntoUI();
+      document.getElementById('modalTelegramReminder')?.classList.remove('hidden');
     }
+    function openZaloModal() { return openTelegramModal(); }
 
-    function closeZaloModal() {
-      document.getElementById('modalZaloReminder')?.classList.add('hidden');
+    function closeTelegramModal() {
+      document.getElementById('modalTelegramReminder')?.classList.add('hidden');
     }
+    function closeZaloModal() { return closeTelegramModal(); }
 
-    function switchZaloModalTab(tab) {
+    function switchTelegramModalTab(tab) {
       const isSend = tab === 'send';
-      document.getElementById('zaloPaneSend')?.classList.toggle('hidden', !isSend);
-      document.getElementById('zaloPaneConfig')?.classList.toggle('hidden', isSend);
-      const btnS = document.getElementById('zaloTabBtnSend');
-      const btnC = document.getElementById('zaloTabBtnConfig');
+      document.getElementById('tgPaneSend')?.classList.toggle('hidden', !isSend);
+      document.getElementById('tgPaneConfig')?.classList.toggle('hidden', isSend);
+      const btnS = document.getElementById('tgTabBtnSend');
+      const btnC = document.getElementById('tgTabBtnConfig');
       if (btnS) btnS.className = isSend
-        ? 'px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold transition'
+        ? 'px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold transition'
         : 'px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition';
       if (btnC) btnC.className = !isSend
-        ? 'px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold transition'
+        ? 'px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold transition'
         : 'px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition';
     }
 
-    function populateZaloProjectSelect() {
-      const sel = document.getElementById('zaloProjectSelect');
+    function populateTelegramProjectSelect() {
+      const sel = document.getElementById('tgProjectSelect');
       if (!sel) return;
       const projects = Array.from(new Set((appState.tasks || []).map(t => (t.customer || '').trim() || 'Chưa phân dự án'))).sort((a, b) => a.localeCompare(b, 'vi'));
       sel.innerHTML = projects.length
@@ -4652,7 +4777,7 @@
         : '<option value="">Chưa có dự án</option>';
     }
 
-    function buildZaloMessageClient(scope, projectFilter) {
+    function buildTelegramMessageClient(scope, projectFilter) {
       const tasks = appState.tasks || [];
       const nowStr = new Date().toLocaleString('vi-VN', { hour12: false });
       const urgent = [], waiting = [], overdue = [], nearDue = [], doing = [];
@@ -4701,8 +4826,8 @@
       if (waiting.length) lines.push(`\n⏸️ ĐANG CHỜ SẢN XUẤT (${waiting.length}):\n` + waiting.join('\n'));
       if (overdue.length) lines.push(`\n🔴 QUÁ HẠN (${overdue.length}):\n` + overdue.join('\n'));
       if (nearDue.length) lines.push(`\n🟡 CẬN HẠN ≤ 2 GIỜ (${nearDue.length}):\n` + nearDue.join('\n'));
-      if (doing.length && (urgent.length + waiting.length + overdue.length + nearDue.length < 6)) {
-        lines.push(`\n🔵 ĐANG TIẾN HÀNH (${doing.length}):\n` + doing.slice(0, 6).join('\n'));
+      if (doing.length && (urgent.length + waiting.length + overdue.length + nearDue.length < 8)) {
+        lines.push(`\n🔵 ĐANG TIẾN HÀNH (${doing.length}):\n` + doing.slice(0, 8).join('\n'));
       }
       if (!urgent.length && !waiting.length && !overdue.length && !nearDue.length && !doing.length) {
         lines.push('\n✅ Hiện chưa có đầu việc tồn đọng nào cần nhắc trong phạm vi này.');
@@ -4711,32 +4836,32 @@
       return lines.join('\n');
     }
 
-    function refreshZaloMessagePreview() {
-      const scope = document.getElementById('zaloScopeSelect')?.value || 'all';
-      const projWrap = document.getElementById('zaloProjectWrap');
+    function refreshTelegramMessagePreview() {
+      const scope = document.getElementById('tgScopeSelect')?.value || 'all';
+      const projWrap = document.getElementById('tgProjectWrap');
       if (projWrap) projWrap.classList.toggle('hidden', scope !== 'project');
-      const projVal = document.getElementById('zaloProjectSelect')?.value || '';
-      const ta = document.getElementById('zaloMessagePreview');
+      const projVal = document.getElementById('tgProjectSelect')?.value || '';
+      const ta = document.getElementById('tgMessagePreview');
       if (ta) {
-        ta.value = buildZaloMessageClient(scope, projVal);
-        updateZaloCharCount();
+        ta.value = buildTelegramMessageClient(scope, projVal);
+        updateTelegramCharCount();
       }
     }
 
-    function updateZaloCharCount() {
-      const ta = document.getElementById('zaloMessagePreview');
-      const cnt = document.getElementById('zaloCharCount');
+    function updateTelegramCharCount() {
+      const ta = document.getElementById('tgMessagePreview');
+      const cnt = document.getElementById('tgCharCount');
       if (!ta || !cnt) return;
       const len = ta.value.length;
-      cnt.textContent = `${len} / 2000 ký tự`;
-      cnt.className = len > 2000 ? 'text-[11px] text-rose-600 font-bold font-mono' : 'text-[11px] text-slate-500 font-mono';
+      cnt.textContent = `${len} / 4096 ký tự`;
+      cnt.className = len > 4096 ? 'text-[11px] text-rose-600 font-bold font-mono' : 'text-[11px] text-slate-500 font-mono';
     }
 
-    function copyZaloMessage() {
-      const ta = document.getElementById('zaloMessagePreview');
+    function copyTelegramMessage() {
+      const ta = document.getElementById('tgMessagePreview');
       if (!ta || !ta.value.trim()) return;
       const text = ta.value;
-      const onCopied = () => showToast('📋 Đã sao chép bản tin Zalo! Bạn chỉ cần mở nhóm Zalo và dán (Ctrl+V).');
+      const onCopied = () => showToast('📋 Đã sao chép bản tin Telegram! Bạn chỉ cần mở nhóm Telegram và dán (Ctrl+V).');
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(onCopied).catch(() => {
           ta.select();
@@ -4750,73 +4875,66 @@
       }
     }
 
-    function toggleZaloModeFields() {
-      const mode = document.getElementById('zaloModeSelect')?.value || 'bot';
-      document.getElementById('zaloBotFields')?.classList.toggle('hidden', mode !== 'bot');
-      document.getElementById('zaloWebhookFields')?.classList.toggle('hidden', mode !== 'webhook');
-      document.getElementById('zaloOaFields')?.classList.toggle('hidden', mode !== 'oa');
+    function toggleTelegramModeFields() {
+      const mode = document.getElementById('tgModeSelect')?.value || 'bot';
+      document.getElementById('tgBotFields')?.classList.toggle('hidden', mode !== 'bot');
+      document.getElementById('tgWebhookFields')?.classList.toggle('hidden', mode !== 'webhook');
     }
 
-    function applyZaloConfigToUI(cfg) {
+    function applyTelegramConfigToUI(cfg) {
       if (!cfg) return;
-      const mSel = document.getElementById('zaloModeSelect');
-      if (mSel) mSel.value = (cfg.mode === 'oa' || cfg.mode === 'webhook') ? cfg.mode : 'bot';
-      const bTok = document.getElementById('inpZaloBotToken');
+      const mSel = document.getElementById('tgModeSelect');
+      if (mSel) mSel.value = (cfg.mode === 'webhook') ? 'webhook' : 'bot';
+      const bTok = document.getElementById('inpTgBotToken');
       if (bTok) bTok.value = '';
-      const bSt = document.getElementById('zaloBotTokenStatus');
+      const bSt = document.getElementById('tgBotTokenStatus');
       if (bSt) {
         bSt.textContent = cfg.hasBotToken
-          ? `✅ Đã nạp Token (${cfg.botTokenMasked || 'an toàn trên Apps Script'})`
-          : '✅ Đã cấu hình sẵn Token Bot QLSX v4';
+          ? `✅ Đã lưu Token (${cfg.botTokenMasked || 'an toàn trên Apps Script'})`
+          : '⚠️ Chưa nhập Bot Token';
       }
-      const bIds = document.getElementById('inpZaloBotChatIds');
+      const bIds = document.getElementById('inpTgBotChatIds');
       if (bIds) bIds.value = cfg.botChatIds || '';
-      const wInp = document.getElementById('inpZaloWebhookUrl');
+      const wInp = document.getElementById('inpTgWebhookUrl');
       if (wInp) wInp.value = cfg.webhookUrl || '';
-      const uInp = document.getElementById('inpZaloOaUserIds');
-      if (uInp) uInp.value = cfg.oaUserIds || '';
-      const tInp = document.getElementById('inpZaloOaToken');
-      if (tInp) tInp.value = '';
-      const tSt = document.getElementById('zaloOaTokenStatus');
-      if (tSt) tSt.textContent = cfg.hasOaToken ? '(Đã lưu token an toàn trên Apps Script)' : '';
-      const chk = document.getElementById('chkZaloAutoDaily');
+      const chk = document.getElementById('chkTgAutoDaily');
       if (chk) chk.checked = Boolean(cfg.autoEnabled);
-      const hSel = document.getElementById('selZaloAutoHour');
+      const hSel = document.getElementById('selTgAutoHour');
       if (hSel) hSel.value = String(cfg.autoHour || 7);
-      toggleZaloModeFields();
+      toggleTelegramModeFields();
     }
 
-    function loadZaloSettingsIntoUI() {
+    function loadTelegramSettingsIntoUI() {
       if (isInsideGoogleAppsScript()) {
         window.google.script.run
-          .withSuccessHandler(cfg => applyZaloConfigToUI(cfg))
-          .getZaloConfig();
+          .withSuccessHandler(cfg => applyTelegramConfigToUI(cfg))
+          .getTelegramConfig();
       } else {
         try {
-          const raw = localStorage.getItem(LOCAL_ZALO_CFG_KEY);
-          if (raw) applyZaloConfigToUI(JSON.parse(raw));
-          else applyZaloConfigToUI({ mode: 'bot', hasBotToken: true, botTokenMasked: '4140724069974225707:VCNQ••••••DVXP', botChatIds: '', autoEnabled: false, autoHour: 7 });
+          const raw = localStorage.getItem(LOCAL_TELEGRAM_CFG_KEY);
+          if (raw) applyTelegramConfigToUI(JSON.parse(raw));
+          else applyTelegramConfigToUI({ mode: 'bot', hasBotToken: false, botTokenMasked: '', botChatIds: '', webhookUrl: '', autoEnabled: false, autoHour: 7 });
         } catch (e) {
-          toggleZaloModeFields();
+          toggleTelegramModeFields();
         }
       }
     }
 
-    function testZaloBotConnection() {
-      const box = document.getElementById('zaloBotTestResult');
+    function testTelegramBotConnection() {
+      const box = document.getElementById('tgBotTestResult');
       if (!isInsideGoogleAppsScript()) {
         if (box) {
           box.className = 'mt-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-amber-50 border border-amber-200 text-amber-800';
-          box.textContent = 'ℹ️ Tính năng kiểm tra Bot trực tiếp hoạt động khi bạn mở Web App đã triển khai trên Google Apps Script.';
+          box.textContent = 'ℹ️ Tính năng kiểm tra Bot trực tiếp hoạt động khi kết nối Apps Script API (Vercel / Google Apps Script).';
         }
         return;
       }
-      const btn = document.getElementById('btnTestZaloBot');
-      const customToken = (document.getElementById('inpZaloBotToken')?.value || '').trim();
+      const btn = document.getElementById('btnTestTgBot');
+      const customToken = (document.getElementById('inpTgBotToken')?.value || '').trim();
       if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang kiểm tra...'; }
       if (box) {
         box.className = 'mt-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 text-slate-700';
-        box.textContent = 'Đang kết nối Zalo Bot Platform (Bot QLSX v4)...';
+        box.textContent = 'Đang kết nối Telegram Bot API...';
       }
       window.google.script.run
         .withSuccessHandler(res => {
@@ -4824,9 +4942,9 @@
           if (!box) return;
           if (res && res.ok) {
             box.className = 'mt-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-emerald-50 border border-emerald-200 text-emerald-800';
-            box.textContent = res.message || '✅ Kết nối Bot thành công!';
+            box.textContent = res.message || '✅ Kết nối Telegram Bot thành công!';
             if (Array.isArray(res.chats) && res.chats.length > 0) {
-              const ta = document.getElementById('inpZaloBotChatIds');
+              const ta = document.getElementById('inpTgBotChatIds');
               if (ta) {
                 const existing = ta.value.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
                 const merged = Array.from(new Set([...existing, ...res.chats.map(c => c.id)]));
@@ -4835,79 +4953,76 @@
             }
           } else {
             box.className = 'mt-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-rose-50 border border-rose-200 text-rose-800';
-            box.textContent = (res && res.message) || 'Không kết nối được Zalo Bot.';
+            box.textContent = (res && res.message) || 'Không kết nối được Telegram Bot.';
           }
         })
         .withFailureHandler(err => {
           if (btn) { btn.disabled = false; btn.textContent = '🔍 Kiểm Tra Bot & Lấy Chat ID'; }
           if (box) {
             box.className = 'mt-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-rose-50 border border-rose-200 text-rose-800';
-            box.textContent = 'Lỗi kiểm tra Bot: ' + (err && err.message ? err.message : err);
+            box.textContent = 'Lỗi kiểm tra Bot Telegram: ' + (err && err.message ? err.message : err);
           }
         })
-        .testZaloBotAndFetchChatIds(customToken);
+        .testTelegramBotAndFetchChatIds(customToken);
     }
 
-    function saveZaloSettings() {
+    function saveTelegramSettings() {
       if (!ensureEditAllowed('settings')) return;
       const payload = {
-        mode: document.getElementById('zaloModeSelect')?.value || 'bot',
-        botToken: (document.getElementById('inpZaloBotToken')?.value || '').trim(),
-        botChatIds: (document.getElementById('inpZaloBotChatIds')?.value || '').trim(),
-        webhookUrl: (document.getElementById('inpZaloWebhookUrl')?.value || '').trim(),
-        oaAccessToken: (document.getElementById('inpZaloOaToken')?.value || '').trim(),
-        oaUserIds: (document.getElementById('inpZaloOaUserIds')?.value || '').trim(),
-        autoEnabled: Boolean(document.getElementById('chkZaloAutoDaily')?.checked),
-        autoHour: Number(document.getElementById('selZaloAutoHour')?.value || 7)
+        mode: document.getElementById('tgModeSelect')?.value || 'bot',
+        botToken: (document.getElementById('inpTgBotToken')?.value || '').trim(),
+        botChatIds: (document.getElementById('inpTgBotChatIds')?.value || '').trim(),
+        webhookUrl: (document.getElementById('inpTgWebhookUrl')?.value || '').trim(),
+        autoEnabled: Boolean(document.getElementById('chkTgAutoDaily')?.checked),
+        autoHour: Number(document.getElementById('selTgAutoHour')?.value || 7)
       };
       if (isInsideGoogleAppsScript()) {
-        const btn = document.getElementById('btnSaveZaloConfig');
+        const btn = document.getElementById('btnSaveTgConfig');
         if (btn) { btn.disabled = true; btn.textContent = 'Đang lưu...'; }
         window.google.script.run
           .withSuccessHandler(res => {
-            if (btn) { btn.disabled = false; btn.textContent = '💾 Lưu Cấu Hình Zalo'; }
-            if (res && res.config) applyZaloConfigToUI(res.config);
-            showToast((res && res.message) || 'Đã lưu cấu hình Zalo!');
+            if (btn) { btn.disabled = false; btn.textContent = '💾 Lưu Cấu Hình Telegram'; }
+            if (res && res.config) applyTelegramConfigToUI(res.config);
+            showToast((res && res.message) || 'Đã lưu cấu hình Telegram!');
           })
           .withFailureHandler(err => {
-            if (btn) { btn.disabled = false; btn.textContent = '💾 Lưu Cấu Hình Zalo'; }
-            showToast('Lỗi lưu cấu hình Zalo: ' + (err && err.message ? err.message : err), 'warning');
+            if (btn) { btn.disabled = false; btn.textContent = '💾 Lưu Cấu Hình Telegram'; }
+            showToast('Lỗi lưu cấu hình Telegram: ' + (err && err.message ? err.message : err), 'warning');
           })
-          .saveZaloConfig(payload);
+          .saveTelegramConfig(payload);
       } else {
         try {
           const toStore = Object.assign({}, payload, {
-            hasBotToken: true,
-            botTokenMasked: '4140724069974225707:VCNQ••••••DVXP',
-            hasOaToken: Boolean(payload.oaAccessToken)
+            hasBotToken: Boolean(payload.botToken),
+            botTokenMasked: payload.botToken ? (payload.botToken.slice(0, 8) + '••••••' + payload.botToken.slice(-4)) : ''
           });
-          localStorage.setItem(LOCAL_ZALO_CFG_KEY, JSON.stringify(toStore));
+          localStorage.setItem(LOCAL_TELEGRAM_CFG_KEY, JSON.stringify(toStore));
         } catch (e) {}
-        showToast('💾 Đã lưu cấu hình Zalo cục bộ (khi triển khai lên Apps Script sẽ tự động gửi được).');
+        showToast('💾 Đã lưu cấu hình Telegram cục bộ (khi kết nối Apps Script sẽ tự động gửi được).');
       }
     }
 
-    function triggerSendZaloNow() {
-      const text = (document.getElementById('zaloMessagePreview')?.value || '').trim();
-      const scope = document.getElementById('zaloScopeSelect')?.value || 'all';
+    function triggerSendTelegramNow() {
+      const text = (document.getElementById('tgMessagePreview')?.value || '').trim();
+      const scope = document.getElementById('tgScopeSelect')?.value || 'all';
       if (!text) return;
       if (!isInsideGoogleAppsScript()) {
-        copyZaloMessage();
-        showToast('ℹ️ Chế độ Preview đã tự sao chép bản tin Zalo sẵn sàng dán! Triển khai lên Apps Script để gửi tự động qua Webhook/Zalo OA.', 'warning');
+        copyTelegramMessage();
+        showToast('ℹ️ Chế độ Preview đã tự sao chép bản tin Telegram sẵn sàng dán! Kết nối Apps Script để gửi tự động qua Telegram Bot.', 'warning');
         return;
       }
-      const btn = document.getElementById('btnSendZaloAuto');
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang gửi Zalo...'; }
+      const btn = document.getElementById('btnSendTelegramAuto');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang gửi Telegram...'; }
       window.google.script.run
         .withSuccessHandler(res => {
-          if (btn) { btn.disabled = false; btn.textContent = '🚀 Gửi Tự Động Qua Zalo'; }
-          showToast((res && res.message) || 'Đã gửi bản tin Zalo!', (res && res.ok) ? 'success' : 'warning');
+          if (btn) { btn.disabled = false; btn.textContent = '🚀 Gửi Tự Động Qua Telegram'; }
+          showToast((res && res.message) || 'Đã gửi bản tin Telegram!', (res && res.ok) ? 'success' : 'warning');
         })
         .withFailureHandler(err => {
-          if (btn) { btn.disabled = false; btn.textContent = '🚀 Gửi Tự Động Qua Zalo'; }
-          showToast('Lỗi gửi Zalo: ' + (err && err.message ? err.message : err), 'warning');
+          if (btn) { btn.disabled = false; btn.textContent = '🚀 Gửi Tự Động Qua Telegram'; }
+          showToast('Lỗi gửi Telegram: ' + (err && err.message ? err.message : err), 'warning');
         })
-        .sendZaloReminderNow(text, scope);
+        .sendTelegramReminderNow(text, scope);
     }
 
     function loadState() {
@@ -5231,6 +5346,7 @@
             if (data.machineCapacities && typeof data.machineCapacities === 'object') appState.machineCapacities = data.machineCapacities;
             if (Array.isArray(data.bulkProjects)) appState.bulkProjects = data.bulkProjects;
             if (Array.isArray(data.handovers)) appState.handovers = data.handovers;
+      if (Array.isArray(data.warehouseRecords)) appState.warehouseRecords = data.warehouseRecords;
             removePendingDeletedCodes(pendingDeleted);
             if (data.catalogs) {
               appState.catalogs = {
@@ -5404,7 +5520,7 @@
       if (Date.now() - lastUserEditActivityAt < 10000) {
         return true;
       }
-      const modals = ['authLoginScreen', 'modalNewTask', 'modalEditPassword', 'modalChangePassword', 'modalManagePermissions', 'modalWaitTask', 'modalTaskMaterials', 'modalReturnToDesign', 'modalRowMachines', 'modalZaloReminder', 'modalConfirmRenumber', 'modalBulkProjectConfig', 'modalPushBulkBatch', 'modalBulkRoomDetail', 'modalHandoverForm', 'modalHandoverConfirm'];
+      const modals = ['authLoginScreen', 'modalNewTask', 'modalEditPassword', 'modalChangePassword', 'modalManagePermissions', 'modalWaitTask', 'modalTaskMaterials', 'modalReturnToDesign', 'modalRowMachines', 'modalTelegramReminder', 'modalConfirmRenumber', 'modalBulkProjectConfig', 'modalPushBulkBatch', 'modalBulkRoomDetail', 'modalHandoverForm', 'modalHandoverConfirm'];
       return modals.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -5441,7 +5557,7 @@
       if (!data || !Array.isArray(data.tasks)) return;
       const pendingDel = new Set(getPendingDeletedCodes());
       const filteredTasks = mergeServerTasksWithLocalPending(data.tasks, pendingDel);
-      const newHash = JSON.stringify(filteredTasks);
+      const newHash = JSON.stringify({ tasks: filteredTasks, warehouseRecords: data.warehouseRecords || [], handovers: data.handovers || [] });
 
       // Nếu người dùng đang gõ / kéo thả / mở form -> hoãn cập nhật DOM để không làm gián đoạn!
       if (preserveActiveForm && isUserActivelyTypingOrInModal()) {
@@ -5776,6 +5892,15 @@
       const reqScope = formMode === 'thiet-ke' ? 'design' : (formMode === 'san-xuat' ? 'prod' : 'any');
       if (!ensureEditAllowed(reqScope, oldCode || null)) return;
       const draft = readDraftFromForm();
+      if (typeof checkSingleTaskLogicBeforeSave === 'function') {
+        const preAlerts = checkSingleTaskLogicBeforeSave(draft, oldCode);
+        if (preAlerts.length > 0) {
+          const msg = '⚠️ PHÁT HIỆN CẢNH BÁO LOGIC CÔNG ĐOẠN / NGUY CƠ SẢN XUẤT THỪA:\n\n' +
+            preAlerts.map((a, i) => (i + 1) + '. ' + a.message).join('\n') +
+            '\n\nBạn có chắc chắn vẫn muốn lưu không? (Bấm Cancel để kiểm tra lại)';
+          if (!confirm(msg)) return;
+        }
+      }
       if (!draft.code) {
         if (!draft.title) {
           showToast('Vui lòng nhập Tên Đầu Công Việc hoặc bấm "+ Thêm Đầu Công Việc Mới"!', 'warning');
@@ -5831,7 +5956,17 @@
       if (!ensureEditAllowed(reqScope, code)) { refreshAllViews(); return; }
       const t = appState.tasks.find(x => x.code === code);
       if (!t) return;
-      t[field] = (field === 'boardQty' || field === 'edgeMeters') ? parseMaterialNumber(val) : val;
+      const nextVal = (field === 'boardQty' || field === 'edgeMeters') ? parseMaterialNumber(val) : val;
+      if (['stageCut', 'stageEdge', 'stageDrill', 'stageHandover', 'designStatus'].includes(field) && typeof checkQuickStageChangeLogic === 'function') {
+        const stageAlerts = checkQuickStageChangeLogic(t, field, nextVal);
+        if (stageAlerts.length > 0) {
+          const msg = '⚠️ CẢNH BÁO NHẢY CÓC / LỆCH CÔNG ĐOẠN (' + code + '):\n\n' +
+            stageAlerts.map((a, i) => (i + 1) + '. ' + a.message).join('\n') +
+            '\n\nBạn có chắc chắn muốn cập nhật trạng thái này không?';
+          if (!confirm(msg)) { refreshAllViews(); return; }
+        }
+      }
+      t[field] = nextVal;
       t._localDirty = true;
       saveState();
       pushTaskToSheet(t, true);
@@ -5889,6 +6024,7 @@
       renderProductionTable();
       renderProjectsBoard();
       if (typeof renderHandoverTab === 'function') renderHandoverTab();
+      if (typeof renderWarehouseTab === 'function') renderWarehouseTab();
       renderKpiTab();
       renderMachineEfficiencyTab();
       renderLoadBalanceTab();
@@ -5981,6 +6117,25 @@
           if (typeof isPartialHandoverRecord === 'function' && isPartialHandoverRecord(h)) waiting++;
         });
         avgLabel = `${total ? Math.round((done / total) * 100) : 0}% nhận`;
+      } else if (tab === 'kho-hang') {
+        setTopKpiLabels({
+          lTotal: 'Tổng Hạng Mục Kho', sTotal: 'theo dõi SX-CT',
+          lDone: '🚚 Đã Xuất Công Trình',
+          lDoing: '📦 Tồn Kho Xưởng', sDoing: 'Chờ xuất CT',
+          lNear: '⏳ Chưa Sản Xuất', sNear: 'Chưa cắt / 0%',
+          lOverdue: '🚨 Cảnh Báo Logic', sOverdue: 'Kiểm tra chéo',
+          lWaiting: '⚙️ Đang Gia Công', sWaiting: 'Đang ở xưởng'
+        });
+        const audit = (typeof runCrossStageLogicAudit === 'function') ? runCrossStageLogicAudit() : { items: [], alertTaskCount: 0 };
+        total = audit.items.length;
+        audit.items.forEach(it => {
+          if (it.bucket === 'shipped') done++;
+          else if (it.bucket === 'in-stock') doing++;
+          else if (it.bucket === 'not-produced') near++;
+          else if (it.bucket === 'in-prod') waiting++;
+          if (it.alerts.some(a => a.severity === 'error' || a.severity === 'warning')) overdue++;
+        });
+        avgLabel = `${total ? Math.round((done / total) * 100) : 0}% xuất CT`;
       } else {
         // Tổng Hợp Chung (Trang chủ / Tổng hợp & Deadline / Dự án / Máy móc / KPI): thể hiện TOÀN BỘ
         setTopKpiLabels({
@@ -6510,6 +6665,7 @@
         'san-xuat': 'sbNav-san-xuat',
         'du-an': 'sbNav-du-an',
         'ban-giao': 'sbNav-ban-giao',
+        'kho-hang': 'sbNav-kho-hang',
         'can-bang': 'sbNav-may-cong-suat',
         'may-moc': 'sbNav-may-cong-suat',
         'kpi': 'sbNav-may-cong-suat'
@@ -6522,6 +6678,7 @@
         'san-xuat': 'Bộ Phận Sản Xuất',
         'du-an': 'Quản Lý Theo Dự Án',
         'ban-giao': 'Bàn Giao Hàng Hóa Nội Bộ',
+        'kho-hang': 'Kho Thành Phẩm & Xuất Công Trình',
         'can-bang': 'Cân Bằng Tải Máy',
         'may-moc': 'Sản Lượng & Hiệu Suất Máy',
         'kpi': 'KPI Nhân Viên Hằng Tháng'
@@ -6550,8 +6707,9 @@
 
       // Global filter bar visibility
       const fBar = document.getElementById('globalFilterBar');
-      if (fBar) fBar.classList.toggle('hidden', validId === 'home' || validId === 'nhap-lieu' || validId === 'ban-giao' || validId === 'kpi' || validId === 'may-moc' || validId === 'can-bang');
+      if (fBar) fBar.classList.toggle('hidden', validId === 'home' || validId === 'nhap-lieu' || validId === 'ban-giao' || validId === 'kho-hang' || validId === 'kpi' || validId === 'may-moc' || validId === 'can-bang');
       if (validId === 'ban-giao' && typeof renderHandoverTab === 'function') renderHandoverTab();
+      if (validId === 'kho-hang' && typeof renderWarehouseTab === 'function') renderWarehouseTab();
 
       // Reset scroll of data area to top & close mobile drawer
       const sc = document.getElementById('vlScrollArea');
@@ -8562,10 +8720,10 @@
         };
         const apiMethods = [
           'ping', 'getCompactMasterData', 'saveCompactTask', 'deleteCompactTask', 'bulkDeleteCompactTasks',
-          'syncBidirectionalWithSheet', 'batchRenameTaskCodes', 'saveMachineLoadBalance', 'saveMachineDailyLogs', 'saveBulkProject', 'deleteBulkProject', 'saveHandoverRecord', 'confirmHandoverReceived', 'deleteHandoverRecord', 'syncCompletedProdToHandover',
+          'syncBidirectionalWithSheet', 'batchRenameTaskCodes', 'saveMachineLoadBalance', 'saveMachineDailyLogs', 'saveBulkProject', 'deleteBulkProject', 'saveHandoverRecord', 'confirmHandoverReceived', 'deleteHandoverRecord', 'syncCompletedProdToHandover', 'saveWarehouseRecord', 'deleteWarehouseRecord',
           'getPublicLoginUsers', 'authenticateUser', 'changeUserPassword', 'requestPasswordReset', 'resetUserPasswordByAdmin', 'getUsersForAdmin',
           'saveUserPermission', 'deleteUserAccount', 'getEditPasswordStatus',
-          'getZaloConfig', 'testZaloBotAndFetchChatIds', 'saveZaloConfig', 'sendZaloReminderNow'
+          'getTelegramConfig', 'testTelegramBotAndFetchChatIds', 'saveTelegramConfig', 'sendTelegramReminderNow', 'getZaloConfig', 'testZaloBotAndFetchChatIds', 'saveZaloConfig', 'sendZaloReminderNow'
         ];
         apiMethods.forEach(action => {
           runner[action] = function(...args) {
@@ -9102,7 +9260,7 @@
       const text = lines.join('\n');
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text)
-          .then(() => showToast('📋 Đã copy Tổng Hợp Báo Cáo tiến độ dự án! Có thể dán ngay vào Zalo/Email.'))
+          .then(() => showToast('📋 Đã copy Tổng Hợp Báo Cáo tiến độ dự án! Có thể dán ngay vào Telegram/Email.'))
           .catch(() => { prompt('Copy báo cáo tiến độ dự án:', text); });
       } else {
         prompt('Copy báo cáo tiến độ dự án:', text);
@@ -11272,6 +11430,747 @@
         <script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script>
       </body></html>`);
       win.document.close();
+    }
+
+
+    // ============================================================================
+    // v6.14: QUẢN LÝ KHO THÀNH PHẨM, HÀNG CHƯA SX, XUẤT CÔNG TRÌNH & KIỂM TRA CHÉO LOGIC
+    // ============================================================================
+    let currentWarehouseBucketFilter = 'ALL';
+
+    function normalizeAuditText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function getWarehouseRecordByCode(taskCode) {
+      const list = Array.isArray(appState.warehouseRecords) ? appState.warehouseRecords : [];
+      return list.find(r => String(r.taskCode || '').trim() === String(taskCode || '').trim()) || null;
+    }
+
+    function isStageStartedOrDone(st) {
+      return st === 'Đang thực hiện' || st === 'Hoàn thành';
+    }
+
+    function computeWarehouseItemSnapshot(t) {
+      const m = computeTaskMetrics(t);
+      const wh = getWarehouseRecordByCode(t.code);
+      const boardQtyNum = (typeof parseMaterialNumber === 'function') ? parseMaterialNumber(t.boardQty) : (Number(t.boardQty) || 0);
+      const defaultPlan = boardQtyNum > 0 ? boardQtyNum : 1;
+      const unitLabel = boardQtyNum > 0 ? 'tấm' : 'HM';
+
+      const qtyPlan = (wh && Number(wh.qtyPlan) > 0) ? Number(wh.qtyPlan) : defaultPlan;
+      const isProdComplete = m.prodPct >= 100 || (t.stageCut === 'Hoàn thành' && (t.stageEdge === 'Hoàn thành' || t.stageEdge === 'Bỏ qua') && (t.stageDrill === 'Hoàn thành' || t.stageDrill === 'Bỏ qua'));
+
+      const qtyProduced = (wh && wh.qtyProduced !== '' && wh.qtyProduced != null)
+        ? Number(wh.qtyProduced)
+        : (isProdComplete ? qtyPlan : 0);
+      const qtyShipped = (wh && wh.qtyShipped !== '' && wh.qtyShipped != null)
+        ? Number(wh.qtyShipped)
+        : 0;
+      const qtyInStock = (wh && wh.qtyInStock !== '' && wh.qtyInStock != null)
+        ? Number(wh.qtyInStock)
+        : Math.max(0, qtyProduced - qtyShipped);
+
+      let bucket = 'not-produced';
+      let statusLabel = '⏳ Chưa sản xuất';
+      if (qtyShipped > 0 && qtyInStock <= 0 && (qtyPlan <= 0 || qtyShipped >= qtyPlan)) {
+        bucket = 'shipped';
+        statusLabel = '🚚 Đã xuất công trình';
+      } else if (qtyInStock > 0) {
+        bucket = 'in-stock';
+        statusLabel = qtyShipped > 0 ? '📦 Xuất 1 phần (còn tồn kho)' : '📦 Tồn kho xưởng';
+      } else if (m.prodPct > 0 || qtyProduced > 0 || qtyShipped > 0) {
+        bucket = qtyShipped > 0 ? 'shipped' : 'in-prod';
+        statusLabel = qtyShipped > 0 ? '🚚 Đã xuất công trình' : '⚙️ Đang sản xuất';
+      }
+
+      return {
+        task: t,
+        metrics: m,
+        wh: wh,
+        unitLabel: unitLabel,
+        qtyPlan: qtyPlan,
+        qtyProduced: qtyProduced,
+        qtyInStock: qtyInStock,
+        qtyShipped: qtyShipped,
+        isProdComplete: isProdComplete,
+        bucket: bucket,
+        statusLabel: statusLabel,
+        alerts: []
+      };
+    }
+
+    function evaluateSingleTaskCrossStageRules(item, allItems, codeCounts, dupKeyMap) {
+      const t = item.task;
+      const m = item.metrics;
+      const alerts = [];
+
+      // Rule 7: DUPLICATE_CODE
+      const normCode = String(t.code || '').trim().toUpperCase();
+      if (normCode && (codeCounts[normCode] || 0) > 1) {
+        alerts.push({
+          code: 'DUPLICATE_CODE',
+          severity: 'error',
+          label: 'Trùng mã công việc',
+          message: `Mã công việc "${t.code}" bị trùng lặp trong hệ thống — dễ gây sản xuất trùng!`
+        });
+      }
+
+      // Rule 1a & 1b: OVERPRODUCTION_RISK (quantity)
+      if (item.qtyPlan > 0 && item.qtyProduced > item.qtyPlan) {
+        alerts.push({
+          code: 'OVERPRODUCTION_RISK',
+          severity: 'error',
+          label: 'Sản xuất vượt kế hoạch',
+          message: `SL đã SX (${item.qtyProduced} ${item.unitLabel}) vượt SL kế hoạch (${item.qtyPlan} ${item.unitLabel}) → Nguy cơ sản xuất thừa!`
+        });
+      }
+      if (item.qtyPlan > 0 && (item.qtyInStock + item.qtyShipped) > item.qtyPlan) {
+        alerts.push({
+          code: 'OVERPRODUCTION_RISK',
+          severity: 'error',
+          label: 'Tổng tồn + xuất vượt KH',
+          message: `Tổng Tồn kho (${item.qtyInStock}) + Đã xuất CT (${item.qtyShipped}) vượt SL kế hoạch (${item.qtyPlan})!`
+        });
+      }
+
+      // Rule 1c: OVERPRODUCTION_RISK (duplicate customer + title)
+      const normCust = normalizeAuditText(t.customer);
+      const normTitle = normalizeAuditText(t.title);
+      if (normCust && normTitle) {
+        const dupKey = normCust + '||' + normTitle;
+        const peers = (dupKeyMap[dupKey] || []).filter(p => p.task.code !== t.code);
+        if (peers.length > 0) {
+          const peerSummary = peers.map(p => `${p.task.code} (${p.statusLabel})`).join(', ');
+          alerts.push({
+            code: 'OVERPRODUCTION_RISK',
+            severity: 'error',
+            label: 'Nguy cơ SX trùng hạng mục',
+            message: `Trùng tên hạng mục & khách hàng với ${peerSummary} → Kiểm tra ngay để tránh sản xuất thừa!`
+          });
+        }
+      }
+
+      // Rule 2: SHIPPED_BEFORE_PROD
+      if (item.qtyShipped > item.qtyProduced) {
+        alerts.push({
+          code: 'SHIPPED_BEFORE_PROD',
+          severity: 'error',
+          label: 'Xuất CT lớn hơn SL SX',
+          message: `Đã xuất công trình (${item.qtyShipped}) lớn hơn SL đã SX (${item.qtyProduced}) — kiểm tra lại phiếu xuất!`
+        });
+      } else if ((item.qtyInStock + item.qtyShipped) > item.qtyProduced) {
+        alerts.push({
+          code: 'SHIPPED_BEFORE_PROD',
+          severity: 'error',
+          label: 'Tồn + Xuất vượt SL SX',
+          message: `Tổng Tồn kho (${item.qtyInStock}) + Xuất CT (${item.qtyShipped}) vượt SL đã SX (${item.qtyProduced})!`
+        });
+      }
+      if (item.qtyShipped > 0 && m.prodPct === 0 && !item.isProdComplete) {
+        alerts.push({
+          code: 'SHIPPED_BEFORE_PROD',
+          severity: 'error',
+          label: 'Xuất CT khi SX 0%',
+          message: `Ghi nhận đã xuất công trình (${item.qtyShipped} ${item.unitLabel}) nhưng tiến độ SX các công đoạn đang là 0%!`
+        });
+      }
+
+      // Rule 3: STAGE_SKIPPED
+      const cutSt = t.stageCut || 'Chưa thực hiện';
+      const edgeSt = t.stageEdge || 'Chưa thực hiện';
+      const drillSt = t.stageDrill || 'Chưa thực hiện';
+      const handSt = t.stageHandover || 'Chưa thực hiện';
+
+      if (isStageStartedOrDone(edgeSt) && cutSt === 'Chưa thực hiện') {
+        alerts.push({
+          code: 'STAGE_SKIPPED',
+          severity: 'warning',
+          label: 'Nhảy cóc công đoạn (Cắt → Dán)',
+          message: `Dán cạnh đang "${edgeSt}" nhưng Cắt ván vẫn "Chưa thực hiện"!`
+        });
+      }
+      if (isStageStartedOrDone(drillSt) && (cutSt === 'Chưa thực hiện' || edgeSt === 'Chưa thực hiện')) {
+        const missingPrev = [];
+        if (cutSt === 'Chưa thực hiện') missingPrev.push('Cắt ván');
+        if (edgeSt === 'Chưa thực hiện') missingPrev.push('Dán cạnh');
+        alerts.push({
+          code: 'STAGE_SKIPPED',
+          severity: 'warning',
+          label: 'Nhảy cóc công đoạn (Khoan)',
+          message: `Khoan lỗ đang "${drillSt}" nhưng ${missingPrev.join(' & ')} vẫn "Chưa thực hiện"!`
+        });
+      }
+      if (handSt === 'Hoàn thành') {
+        const undoneStages = [];
+        if (cutSt === 'Chưa thực hiện') undoneStages.push('Cắt ván');
+        if (edgeSt === 'Chưa thực hiện') undoneStages.push('Dán cạnh');
+        if (drillSt === 'Chưa thực hiện') undoneStages.push('Khoan lỗ');
+        if (undoneStages.length > 0) {
+          alerts.push({
+            code: 'STAGE_SKIPPED',
+            severity: 'warning',
+            label: 'Bàn giao khi chưa đủ công đoạn',
+            message: `Đã đánh dấu Bàn giao hoàn thành nhưng ${undoneStages.join(', ')} vẫn "Chưa thực hiện"!`
+          });
+        }
+      }
+
+      // Rule 4: PROD_WITHOUT_DESIGN
+      const designSt = m.designStatus || t.designStatus || 'Chưa thực hiện';
+      const prodTouched = m.prodPct > 0 || isStageStartedOrDone(cutSt) || isStageStartedOrDone(edgeSt) || isStageStartedOrDone(drillSt) || item.qtyProduced > 0;
+      if (prodTouched && designSt !== 'Hoàn thành' && designSt !== 'Bỏ qua') {
+        alerts.push({
+          code: 'PROD_WITHOUT_DESIGN',
+          severity: 'warning',
+          label: 'SX khi chưa xong Thiết kế',
+          message: `Đã tiến hành sản xuất nhưng Bộ Phận Thiết Kế vẫn "${designSt}" — kiểm tra lại bản vẽ để tránh cắt sai/thừa!`
+        });
+      }
+
+      // Rule 5: MISSING_PROD_TRANSFER
+      const sentToProd = (typeof isTaskSentToProd === 'function') ? isTaskSentToProd(t) : Boolean(t.transferAt || m.prodPct > 0);
+      if (designSt === 'Hoàn thành' && !sentToProd && m.prodPct === 0 && item.qtyShipped === 0) {
+        alerts.push({
+          code: 'MISSING_PROD_TRANSFER',
+          severity: 'warning',
+          label: 'TK xong chưa chuyển SX',
+          message: `Thiết kế đã hoàn thành nhưng chưa chuyển sang Bộ Phận Sản Xuất!`
+        });
+      }
+
+      // Rule 6: DONE_NOT_DISPATCHED (informational warehouse reminder)
+      if (item.isProdComplete && item.qtyInStock > 0 && item.qtyShipped < item.qtyPlan) {
+        alerts.push({
+          code: 'DONE_NOT_DISPATCHED',
+          severity: 'info',
+          label: 'Tồn kho chờ xuất CT',
+          message: `Đã SX xong, đang tồn kho xưởng ${item.qtyInStock} ${item.unitLabel} — chưa xuất hết đi công trình.`
+        });
+      }
+
+      item.alerts = alerts;
+      return alerts;
+    }
+
+    function runCrossStageLogicAudit() {
+      const tasks = Array.isArray(appState.tasks) ? appState.tasks : [];
+      const items = tasks.map(t => computeWarehouseItemSnapshot(t));
+      const codeCounts = {};
+      const dupKeyMap = {};
+
+      items.forEach(it => {
+        const c = String(it.task.code || '').trim().toUpperCase();
+        if (c) codeCounts[c] = (codeCounts[c] || 0) + 1;
+        const nk = normalizeAuditText(it.task.customer) + '||' + normalizeAuditText(it.task.title);
+        if (normalizeAuditText(it.task.customer) && normalizeAuditText(it.task.title)) {
+          if (!dupKeyMap[nk]) dupKeyMap[nk] = [];
+          dupKeyMap[nk].push(it);
+        }
+      });
+
+      let errorCount = 0, warningCount = 0, infoCount = 0, alertTaskCount = 0;
+      items.forEach(it => {
+        const alerts = evaluateSingleTaskCrossStageRules(it, items, codeCounts, dupKeyMap);
+        let hasHardOrWarn = false;
+        alerts.forEach(a => {
+          if (a.severity === 'error') { errorCount++; hasHardOrWarn = true; }
+          else if (a.severity === 'warning') { warningCount++; hasHardOrWarn = true; }
+          else infoCount++;
+        });
+        if (hasHardOrWarn) alertTaskCount++;
+      });
+
+      return { items, errorCount, warningCount, infoCount, alertTaskCount };
+    }
+
+    function checkSingleTaskLogicBeforeSave(draft, oldCode) {
+      if (!draft) return [];
+      const existing = (Array.isArray(appState.tasks) ? appState.tasks : []).filter(x => x.code !== oldCode && x.code !== draft.code);
+      const simItem = computeWarehouseItemSnapshot(draft);
+      const allSim = existing.map(t => computeWarehouseItemSnapshot(t)).concat([simItem]);
+      const codeCounts = {};
+      const dupKeyMap = {};
+      allSim.forEach(it => {
+        const c = String(it.task.code || '').trim().toUpperCase();
+        if (c) codeCounts[c] = (codeCounts[c] || 0) + 1;
+        const nc = normalizeAuditText(it.task.customer);
+        const nt = normalizeAuditText(it.task.title);
+        if (nc && nt) {
+          const nk = nc + '||' + nt;
+          if (!dupKeyMap[nk]) dupKeyMap[nk] = [];
+          dupKeyMap[nk].push(it);
+        }
+      });
+      const alerts = evaluateSingleTaskCrossStageRules(simItem, allSim, codeCounts, dupKeyMap);
+      return alerts.filter(a => a.severity === 'error' || a.code === 'STAGE_SKIPPED' || a.code === 'PROD_WITHOUT_DESIGN');
+    }
+
+    function checkQuickStageChangeLogic(task, field, nextVal) {
+      const simTask = Object.assign({}, task, { [field]: nextVal });
+      const simItem = computeWarehouseItemSnapshot(simTask);
+      const alerts = evaluateSingleTaskCrossStageRules(simItem, [simItem], {}, {});
+      return alerts.filter(a => a.code === 'STAGE_SKIPPED' || a.code === 'PROD_WITHOUT_DESIGN' || a.code === 'SHIPPED_BEFORE_PROD');
+    }
+
+    function setWarehouseFilterBucket(bucket) {
+      currentWarehouseBucketFilter = bucket || 'ALL';
+      renderWarehouseTab();
+    }
+
+    function runWarehouseAuditNow(notify) {
+      const audit = runCrossStageLogicAudit();
+      renderWarehouseTab();
+      if (notify) {
+        if (audit.alertTaskCount > 0) {
+          showToast(`🚨 Phát hiện ${audit.alertTaskCount} hạng mục có cảnh báo logic (${audit.errorCount} nghiêm trọng, ${audit.warningCount} lệch công đoạn)!`, 'warning');
+        } else {
+          showToast('✅ Tất cả công đoạn & tồn kho đều khớp logic, không phát hiện sản xuất thừa!');
+        }
+      }
+      return audit;
+    }
+
+    function renderStagePillMini(label, st) {
+      const s = st || 'Chưa thực hiện';
+      let cls = 'bg-slate-100 text-slate-500 border-slate-200';
+      let icon = '○';
+      if (s === 'Hoàn thành') { cls = 'bg-emerald-100 text-emerald-800 border-emerald-200'; icon = '✓'; }
+      else if (s === 'Đang thực hiện') { cls = 'bg-blue-100 text-blue-800 border-blue-200'; icon = '◐'; }
+      else if (s === 'Bỏ qua') { cls = 'bg-slate-100 text-slate-400 border-slate-200 line-through'; icon = '–'; }
+      return `<span class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold ${cls}">${icon} ${label}</span>`;
+    }
+
+    function renderWarehouseTab() {
+      const audit = runCrossStageLogicAudit();
+      const items = audit.items;
+
+      // Update Sidebar Badge
+      const sbBadge = document.getElementById('tabKhoAlertBadge');
+      if (sbBadge) {
+        if (audit.alertTaskCount > 0) {
+          sbBadge.textContent = `🚨 ${audit.alertTaskCount}`;
+          sbBadge.className = 'sb-badge sb-label px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold';
+        } else {
+          const inStockCount = items.filter(i => i.bucket === 'in-stock').length;
+          sbBadge.textContent = String(inStockCount);
+          sbBadge.className = 'sb-badge sb-label px-1.5 py-0.5 rounded-full bg-emerald-400/20 text-[#B9F12F] text-[10px] font-extrabold';
+        }
+      }
+
+      const panel = document.getElementById('panel-kho-hang');
+      if (!panel) return;
+
+      // Counts
+      const cntAll = items.length;
+      const cntNotProd = items.filter(i => i.bucket === 'not-produced').length;
+      const cntInProd = items.filter(i => i.bucket === 'in-prod').length;
+      const cntInStock = items.filter(i => i.bucket === 'in-stock').length;
+      const cntShipped = items.filter(i => i.bucket === 'shipped').length;
+      const cntAlerts = audit.alertTaskCount;
+
+      const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setT('whCountAll', cntAll);
+      setT('whCountNotProd', cntNotProd);
+      setT('whCountInProd', cntInProd);
+      setT('whCountInStock', cntInStock);
+      setT('whCountShipped', cntShipped);
+      setT('whCountAlerts', cntAlerts);
+      setT('whHeaderAlertCount', cntAlerts);
+
+      // Update active filter pill styling
+      document.querySelectorAll('.wh-bucket-btn').forEach(btn => {
+        const isAct = btn.getAttribute('data-wh-bucket') === currentWarehouseBucketFilter;
+        btn.classList.toggle('ring-2', isAct);
+        btn.classList.toggle('ring-[#0B3048]', isAct);
+        btn.classList.toggle('ring-offset-1', isAct);
+      });
+
+      // Populate Project Filter dropdown preserving selection
+      const projSel = document.getElementById('warehouseProjectFilter');
+      if (projSel) {
+        const prev = projSel.value || 'ALL';
+        const customers = Array.from(new Set(items.map(i => String(i.task.customer || '').trim()).filter(Boolean))).sort();
+        projSel.innerHTML = '<option value="ALL">📂 Tất cả Dự án / Khách hàng</option>' +
+          customers.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        projSel.value = customers.includes(prev) ? prev : 'ALL';
+      }
+
+      // Render Audit Banner
+      const bannerEl = document.getElementById('warehouseAuditBanner');
+      if (bannerEl) {
+        if (audit.alertTaskCount === 0) {
+          bannerEl.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs">
+              <div class="flex items-center gap-2 font-bold">
+                <span>✅</span>
+                <span>Kiểm tra chéo công đoạn hoàn tất: Không phát hiện mâu thuẫn logic hoặc nguy cơ sản xuất thừa.</span>
+              </div>
+              <span class="text-[11px] font-semibold text-emerald-700">📦 ${cntInStock} hạng mục đang tồn kho chờ xuất</span>
+            </div>`;
+        } else {
+          bannerEl.innerHTML = `
+            <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-950 text-xs space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="font-extrabold flex items-center gap-1.5">
+                  <span>🚨</span>
+                  <span>PHÁT HIỆN ${audit.alertTaskCount} HẠNG MỤC CẦN KIỂM TRA CHÉO CÔNG ĐOẠN</span>
+                </div>
+                <button type="button" onclick="setWarehouseFilterBucket('alerts')" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold">Lọc xem ngay</button>
+              </div>
+              <div class="flex flex-wrap gap-3 text-[11px] font-semibold">
+                <span class="text-rose-700">• Nghiêm trọng (SX thừa / Xuất trước SX / Trùng mã): <strong>${audit.errorCount}</strong></span>
+                <span class="text-amber-800">• Lệch công đoạn (Nhảy cóc / SX chưa xong TK / Chưa chuyển SX): <strong>${audit.warningCount}</strong></span>
+                <span class="text-slate-700">• Tồn kho chờ xuất công trình: <strong>${cntInStock}</strong></span>
+              </div>
+            </div>`;
+        }
+      }
+
+      // Filter list
+      const q = normalizeAuditText(document.getElementById('warehouseSearchInput')?.value || '');
+      const projVal = document.getElementById('warehouseProjectFilter')?.value || 'ALL';
+      const filtered = items.filter(it => {
+        if (currentWarehouseBucketFilter === 'alerts') {
+          if (!it.alerts.some(a => a.severity === 'error' || a.severity === 'warning')) return false;
+        } else if (currentWarehouseBucketFilter !== 'ALL' && it.bucket !== currentWarehouseBucketFilter) {
+          return false;
+        }
+        if (projVal !== 'ALL' && String(it.task.customer || '').trim() !== projVal) return false;
+        if (q) {
+          const hay = normalizeAuditText([it.task.code, it.task.customer, it.task.title, it.wh?.warehouseLocation, it.wh?.receiverInfo, it.wh?.note].join(' '));
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      // Sort: Errors first, then warnings, then urgent, then in-stock
+      filtered.sort((a, b) => {
+        const score = x => (x.alerts.some(al => al.severity === 'error') ? 30 : 0) +
+          (x.alerts.some(al => al.severity === 'warning') ? 20 : 0) +
+          (x.task.isUrgent ? 10 : 0) +
+          (x.bucket === 'in-stock' ? 5 : 0);
+        return score(b) - score(a);
+      });
+
+      const listEl = document.getElementById('warehouseListContainer');
+      if (!listEl) return;
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="xl:col-span-2 bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500 text-sm">
+            Không có hạng mục nào phù hợp với bộ lọc hiện tại.
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(it => {
+        const t = it.task;
+        const wh = it.wh || {};
+        const hasErr = it.alerts.some(a => a.severity === 'error');
+        const hasWarn = it.alerts.some(a => a.severity === 'warning');
+        const borderCls = hasErr ? 'border-rose-300 ring-1 ring-rose-200' : (hasWarn ? 'border-amber-300' : 'border-slate-200');
+
+        let statusBadgeCls = 'bg-slate-100 text-slate-700';
+        if (it.bucket === 'shipped') statusBadgeCls = 'bg-emerald-100 text-emerald-800';
+        else if (it.bucket === 'in-stock') statusBadgeCls = 'bg-amber-100 text-amber-900';
+        else if (it.bucket === 'in-prod') statusBadgeCls = 'bg-blue-100 text-blue-800';
+
+        const alertsHtml = it.alerts.filter(a => a.severity !== 'info').map(a => {
+          const isE = a.severity === 'error';
+          return `
+            <div class="p-2 rounded-lg text-[11px] flex items-start gap-1.5 ${isE ? 'bg-rose-50 border border-rose-200 text-rose-900' : 'bg-amber-50 border border-amber-200 text-amber-900'}">
+              <span class="shrink-0">${isE ? '🚨' : '⚠️'}</span>
+              <div><strong>${escapeHtml(a.label)}:</strong> ${escapeHtml(a.message)}</div>
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border ${borderCls} shadow-sm p-3.5 flex flex-col justify-between gap-3">
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-md bg-[#0B3048] text-[#B9F12F] text-[11px] font-extrabold">${escapeHtml(t.code)}</span>
+                    ${t.isUrgent ? '<span class="px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold">🔥 GẤP</span>' : ''}
+                    <span class="text-xs font-bold text-slate-600 truncate">${escapeHtml(t.customer || 'Chưa rõ KH')}</span>
+                  </div>
+                  <h4 class="text-sm font-extrabold text-slate-900 mt-1 break-words">${escapeHtml(t.title || '(Chưa đặt tên hạng mục)')}</h4>
+                </div>
+                <span class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold shrink-0 ${statusBadgeCls}">${it.statusLabel}</span>
+              </div>
+
+              <!-- Dải kiểm tra chéo 5 công đoạn -->
+              <div class="flex flex-wrap items-center gap-1">
+                ${renderStagePillMini('TK', it.metrics.designStatus)}
+                <span class="text-slate-300 text-[10px]">→</span>
+                ${renderStagePillMini('Cắt', t.stageCut)}
+                <span class="text-slate-300 text-[10px]">→</span>
+                ${renderStagePillMini('Dán', t.stageEdge)}
+                <span class="text-slate-300 text-[10px]">→</span>
+                ${renderStagePillMini('Khoan', t.stageDrill)}
+                <span class="text-slate-300 text-[10px]">→</span>
+                ${renderStagePillMini('Bàn giao', t.stageHandover)}
+              </div>
+
+              <!-- 4 ô số lượng kho -->
+              <div class="grid grid-cols-4 gap-1.5 text-center">
+                <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                  <div class="text-[10px] font-semibold text-slate-500">Kế hoạch</div>
+                  <div class="text-sm font-extrabold text-slate-900">${it.qtyPlan}</div>
+                </div>
+                <div class="p-2 rounded-xl bg-blue-50/70 border border-blue-200">
+                  <div class="text-[10px] font-semibold text-blue-700">Đã SX</div>
+                  <div class="text-sm font-extrabold text-blue-900">${it.qtyProduced}</div>
+                </div>
+                <div class="p-2 rounded-xl bg-amber-50/80 border border-amber-200">
+                  <div class="text-[10px] font-semibold text-amber-800">Tồn kho</div>
+                  <div class="text-sm font-extrabold text-amber-900">${it.qtyInStock}</div>
+                </div>
+                <div class="p-2 rounded-xl bg-emerald-50/80 border border-emerald-200">
+                  <div class="text-[10px] font-semibold text-emerald-700">Xuất CT</div>
+                  <div class="text-sm font-extrabold text-emerald-900">${it.qtyShipped}</div>
+                </div>
+              </div>
+
+              ${(wh.warehouseLocation || wh.shippedDate || wh.receiverInfo || wh.note) ? `
+                <div class="text-[11px] text-slate-600 bg-[#F2F0E9]/60 rounded-xl px-2.5 py-2 flex flex-wrap gap-x-3 gap-y-1">
+                  ${wh.warehouseLocation ? `<span>📍 Kho: <strong>${escapeHtml(wh.warehouseLocation)}</strong></span>` : ''}
+                  ${wh.shippedDate ? `<span>📅 Xuất CT: <strong>${escapeHtml(wh.shippedDate)}</strong></span>` : ''}
+                  ${wh.receiverInfo ? `<span>🚛 VC/Nhận: <strong>${escapeHtml(wh.receiverInfo)}</strong></span>` : ''}
+                  ${wh.note ? `<span class="w-full text-slate-500">📝 ${escapeHtml(wh.note)}</span>` : ''}
+                </div>
+              ` : ''}
+
+              ${alertsHtml ? `<div class="space-y-1.5">${alertsHtml}</div>` : ''}
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <button type="button" onclick="openWarehouseModal('${escapeHtml(t.code)}')" class="px-3 py-1.5 rounded-xl bg-[#0B3048] hover:bg-[#103F5C] text-[#B9F12F] text-[11px] font-extrabold transition">✏️ Cập Nhật Kho / Xuất CT</button>
+              <div class="flex items-center gap-1.5">
+                ${it.qtyInStock > 0 ? `<button type="button" onclick="quickDispatchAllToSite('${escapeHtml(t.code)}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">🚚 Xuất Hết Đi CT</button>` : ''}
+                <button type="button" onclick="openTaskInForm('${escapeHtml(t.code)}')" class="px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">📋 Xem CV</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openWarehouseModal(taskCode) {
+      const t = (appState.tasks || []).find(x => x.code === taskCode);
+      if (!t) return;
+      const snap = computeWarehouseItemSnapshot(t);
+      const wh = snap.wh || {};
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      document.getElementById('whModalTaskCode').value = t.code;
+      document.getElementById('whModalTaskSubtitle').textContent = `${t.code} • ${t.customer || ''} — ${t.title || ''}`;
+      document.getElementById('whModalStageSummary').innerHTML = `
+        <div class="flex flex-wrap items-center gap-1.5">
+          <strong class="text-[#0B3048]">Công đoạn hiện tại:</strong>
+          ${renderStagePillMini('TK', snap.metrics.designStatus)}
+          ${renderStagePillMini('Cắt', t.stageCut)}
+          ${renderStagePillMini('Dán', t.stageEdge)}
+          ${renderStagePillMini('Khoan', t.stageDrill)}
+          ${renderStagePillMini('Bàn giao', t.stageHandover)}
+          <span class="ml-auto font-bold text-[#0B3048]">Tiến độ SX: ${snap.metrics.prodPct}%</span>
+        </div>`;
+
+      document.getElementById('whInputPlan').value = snap.qtyPlan;
+      document.getElementById('whInputProduced').value = snap.qtyProduced;
+      document.getElementById('whInputInStock').value = snap.qtyInStock;
+      document.getElementById('whInputShipped').value = snap.qtyShipped;
+      document.getElementById('whInputLocation').value = wh.warehouseLocation || '';
+      document.getElementById('whInputReceiver').value = wh.receiverInfo || '';
+      document.getElementById('whInputStockInDate').value = wh.stockInDate || (snap.qtyInStock > 0 ? todayStr : '');
+      document.getElementById('whInputShippedDate').value = wh.shippedDate || '';
+      document.getElementById('whInputNote').value = wh.note || '';
+      document.getElementById('whInputForceOverride').checked = false;
+
+      validateWarehouseModalLive();
+      document.getElementById('modalWarehouseUpdate').classList.remove('hidden');
+    }
+
+    function closeWarehouseModal() {
+      document.getElementById('modalWarehouseUpdate')?.classList.add('hidden');
+    }
+
+    function autoCalcWarehouseStock() {
+      const prod = Number(document.getElementById('whInputProduced')?.value) || 0;
+      const ship = Number(document.getElementById('whInputShipped')?.value) || 0;
+      const inStockEl = document.getElementById('whInputInStock');
+      if (inStockEl && prod >= ship) {
+        inStockEl.value = Math.max(0, Number((prod - ship).toFixed(2)));
+      }
+    }
+
+    function quickFillShipAllInModal() {
+      const prodEl = document.getElementById('whInputProduced');
+      const planEl = document.getElementById('whInputPlan');
+      const shipEl = document.getElementById('whInputShipped');
+      const stockEl = document.getElementById('whInputInStock');
+      const dateEl = document.getElementById('whInputShippedDate');
+      const prod = Number(prodEl.value) || Number(planEl.value) || 0;
+      if (Number(prodEl.value) <= 0) prodEl.value = prod;
+      shipEl.value = prod;
+      stockEl.value = 0;
+      if (!dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+      validateWarehouseModalLive();
+    }
+
+    function validateWarehouseModalLive() {
+      const code = document.getElementById('whModalTaskCode')?.value || '';
+      const t = (appState.tasks || []).find(x => x.code === code);
+      const qtyPlan = Number(document.getElementById('whInputPlan')?.value) || 0;
+      const qtyProduced = Number(document.getElementById('whInputProduced')?.value) || 0;
+      const qtyInStock = Number(document.getElementById('whInputInStock')?.value) || 0;
+      const qtyShipped = Number(document.getElementById('whInputShipped')?.value) || 0;
+
+      const errs = [];
+      const warns = [];
+      if (qtyPlan < 0 || qtyProduced < 0 || qtyInStock < 0 || qtyShipped < 0) {
+        errs.push('Số lượng không được âm.');
+      }
+      if (qtyShipped > qtyProduced) {
+        errs.push(`SL Đã xuất CT (${qtyShipped}) lớn hơn SL Đã SX (${qtyProduced})!`);
+      }
+      if ((qtyInStock + qtyShipped) > qtyProduced) {
+        errs.push(`Tổng Tồn kho (${qtyInStock}) + Xuất CT (${qtyShipped}) vượt SL Đã SX (${qtyProduced})!`);
+      }
+      if (t) {
+        const m = computeTaskMetrics(t);
+        if (qtyShipped > 0 && m.prodPct === 0) {
+          errs.push('Tiến độ SX trên bảng đang là 0% nhưng bạn lại nhập SL Đã xuất công trình!');
+        }
+        if (qtyProduced > 0 && m.designStatus !== 'Hoàn thành' && m.designStatus !== 'Bỏ qua') {
+          warns.push(`Bộ Phận Thiết Kế hiện đang "${m.designStatus}" — cần kiểm tra lại bản vẽ!`);
+        }
+      }
+      if (qtyPlan > 0 && qtyProduced > qtyPlan) {
+        warns.push(`Cảnh báo sản xuất thừa: SL Đã SX (${qtyProduced}) vượt SL Kế hoạch (${qtyPlan})!`);
+      }
+      if (qtyPlan > 0 && (qtyInStock + qtyShipped) > qtyPlan) {
+        warns.push(`Cảnh báo sản xuất thừa: Tổng Tồn kho + Xuất CT (${qtyInStock + qtyShipped}) vượt SL Kế hoạch (${qtyPlan})!`);
+      }
+
+      const box = document.getElementById('whModalLiveValidation');
+      const forceWrap = document.getElementById('whModalForceWrap');
+      if (box) {
+        if (errs.length > 0) {
+          box.className = 'rounded-xl p-2.5 text-[11px] bg-rose-50 border border-rose-300 text-rose-900 space-y-1';
+          box.innerHTML = '<div class="font-extrabold">🚨 LỖI LOGIC CÔNG ĐOẠN (Cần kiểm tra lại):</div>' +
+            errs.concat(warns).map(e => `<div>• ${escapeHtml(e)}</div>`).join('');
+        } else if (warns.length > 0) {
+          box.className = 'rounded-xl p-2.5 text-[11px] bg-amber-50 border border-amber-300 text-amber-900 space-y-1';
+          box.innerHTML = '<div class="font-extrabold">⚠️ CẢNH BÁO SẢN XUẤT THỪA / CÔNG ĐOẠN:</div>' +
+            warns.map(w => `<div>• ${escapeHtml(w)}</div>`).join('');
+        } else {
+          box.className = 'rounded-xl p-2.5 text-[11px] bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold';
+          box.textContent = '✅ Số liệu tồn kho & xuất công trình khớp logic với tiến độ sản xuất.';
+        }
+      }
+      if (forceWrap) {
+        forceWrap.classList.toggle('hidden', errs.length === 0);
+        forceWrap.classList.toggle('flex', errs.length > 0);
+      }
+      return { errs, warns };
+    }
+
+    function persistWarehouseRecord(payload) {
+      if (!Array.isArray(appState.warehouseRecords)) appState.warehouseRecords = [];
+      const idx = appState.warehouseRecords.findIndex(r => r.taskCode === payload.taskCode);
+      if (idx !== -1) appState.warehouseRecords[idx] = Object.assign({}, appState.warehouseRecords[idx], payload);
+      else appState.warehouseRecords.push(payload);
+      saveState();
+      renderWarehouseTab();
+      renderTopKpi();
+
+      if (isInsideGoogleAppsScript() && google && google.script && google.script.run) {
+        const auth = (typeof getActiveAuthPayload === 'function') ? getActiveAuthPayload() : {};
+        google.script.run
+          .withSuccessHandler(res => {
+            if (res && res.blockedByLogic) {
+              showToast('🚨 Server chặn lưu do lỗi logic: ' + (res.message || ''), 'warning');
+              return;
+            }
+            if (res && Array.isArray(res.warehouseRecords)) {
+              appState.warehouseRecords = res.warehouseRecords;
+              saveState();
+              renderWarehouseTab();
+              renderTopKpi();
+            }
+            showToast(`💾 Đã lưu Kho & Xuất CT cho ${payload.taskCode}!`);
+          })
+          .withFailureHandler(err => {
+            showToast('⚠️ Lỗi lưu Sheet Kho: ' + (err?.message || err), 'warning');
+          })
+          .saveWarehouseRecord(payload, auth);
+      } else {
+        showToast(`💾 Đã lưu cục bộ Kho & Xuất CT cho ${payload.taskCode}!`);
+      }
+    }
+
+    function saveWarehouseModal() {
+      if (!ensureEditAllowed('prod')) return;
+      const code = document.getElementById('whModalTaskCode')?.value || '';
+      const t = (appState.tasks || []).find(x => x.code === code);
+      if (!t) return;
+
+      const { errs } = validateWarehouseModalLive();
+      const forceOverride = Boolean(document.getElementById('whInputForceOverride')?.checked);
+      if (errs.length > 0 && !forceOverride) {
+        showToast('🚨 Vui lòng sửa lỗi logic công đoạn hoặc tick xác nhận kiểm tra thực tế trước khi lưu!', 'warning');
+        return;
+      }
+
+      const payload = {
+        taskCode: t.code,
+        customer: t.customer || '',
+        title: t.title || '',
+        qtyPlan: Number(document.getElementById('whInputPlan')?.value) || 0,
+        qtyProduced: Number(document.getElementById('whInputProduced')?.value) || 0,
+        qtyInStock: Number(document.getElementById('whInputInStock')?.value) || 0,
+        qtyShipped: Number(document.getElementById('whInputShipped')?.value) || 0,
+        warehouseLocation: (document.getElementById('whInputLocation')?.value || '').trim(),
+        receiverInfo: (document.getElementById('whInputReceiver')?.value || '').trim(),
+        stockInDate: document.getElementById('whInputStockInDate')?.value || '',
+        shippedDate: document.getElementById('whInputShippedDate')?.value || '',
+        note: (document.getElementById('whInputNote')?.value || '').trim(),
+        forceOverride: forceOverride
+      };
+
+      persistWarehouseRecord(payload);
+      closeWarehouseModal();
+    }
+
+    function quickDispatchAllToSite(taskCode) {
+      if (!ensureEditAllowed('prod')) return;
+      const t = (appState.tasks || []).find(x => x.code === taskCode);
+      if (!t) return;
+      const snap = computeWarehouseItemSnapshot(t);
+      if (snap.qtyInStock <= 0) return;
+      if (!confirm(`Xác nhận chuyển toàn bộ ${snap.qtyInStock} ${snap.unitLabel} tồn kho của "${t.code} - ${t.title}" đi công trình?`)) return;
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const wh = snap.wh || {};
+      persistWarehouseRecord({
+        taskCode: t.code,
+        customer: t.customer || '',
+        title: t.title || '',
+        qtyPlan: snap.qtyPlan,
+        qtyProduced: snap.qtyProduced,
+        qtyInStock: 0,
+        qtyShipped: snap.qtyProduced,
+        warehouseLocation: wh.warehouseLocation || '',
+        receiverInfo: wh.receiverInfo || '',
+        stockInDate: wh.stockInDate || '',
+        shippedDate: todayStr,
+        note: wh.note || 'Xuất toàn bộ tồn kho đi công trình',
+        forceOverride: false
+      });
     }
 
     if (document.readyState === 'loading') {
