@@ -5037,13 +5037,14 @@
               machineLogs: Array.isArray(parsed.machineLogs) ? parsed.machineLogs : [],
               machineCapacities: (parsed.machineCapacities && typeof parsed.machineCapacities === 'object') ? parsed.machineCapacities : {},
               bulkProjects: Array.isArray(parsed.bulkProjects) ? parsed.bulkProjects : [],
-              handovers: Array.isArray(parsed.handovers) ? parsed.handovers : []
+              handovers: Array.isArray(parsed.handovers) ? parsed.handovers : [],
+              warehouseRecords: Array.isArray(parsed.warehouseRecords) ? parsed.warehouseRecords : []
             };
             return;
           }
         }
       } catch (e) {}
-      appState = { tasks: [], catalogs: JSON.parse(JSON.stringify(DEFAULT_CATALOGS)), machineLogs: [], machineCapacities: {}, bulkProjects: [], handovers: [] };
+      appState = { tasks: [], catalogs: JSON.parse(JSON.stringify(DEFAULT_CATALOGS)), machineLogs: [], machineCapacities: {}, bulkProjects: [], handovers: [], warehouseRecords: [] };
     }
 
     function saveState() {
@@ -5371,12 +5372,13 @@
             if (btnText) btnText.textContent = `Đồng Bộ: ${scopeSummary} (${nowStr})`;
             const badge = document.getElementById('connStatusBadge');
             if (badge) {
-              if (data.serverVersion !== 'v6.0') {
-                badge.textContent = `⚠️ Mã.gs chưa cập nhật v6.0 (đang chạy ${data.serverVersion || 'bản cũ'}) — Hãy dán Mã.gs mới & Triển khai lại!`;
+              const srvVer = String(data.serverVersion || '');
+              if (!/^v6\./.test(srvVer)) {
+                badge.textContent = `⚠️ Mã.gs chưa cập nhật v6.14 (đang chạy ${srvVer || 'bản cũ'}) — Hãy dán Mã.gs mới & Triển khai lại!`;
                 badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-500/30 text-rose-200 border border-rose-400 font-bold';
-                showToast('⚠️ Bạn chưa dán mã v6.0 vào file Mã.gs trong Apps Script hoặc chưa chọn Phiên bản mới khi triển khai!', 'warning');
+                showToast('⚠️ Bạn chưa dán mã v6.14 vào file Mã.gs trong Apps Script hoặc chưa chọn Phiên bản mới khi triển khai!', 'warning');
               } else {
-                badge.textContent = `🟢 Đã đồng bộ chuẩn v6.0 (${appState.tasks.length} CV • ${appState.catalogs.machines.length} máy • ${nowStr})`;
+                badge.textContent = `🟢 Đã đồng bộ chuẩn ${srvVer} (${appState.tasks.length} CV • ${appState.catalogs.machines.length} máy • ${nowStr})`;
                 badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold';
               }
             }
@@ -5420,6 +5422,7 @@
             if (data.machineCapacities && typeof data.machineCapacities === 'object') appState.machineCapacities = data.machineCapacities;
             if (Array.isArray(data.bulkProjects)) appState.bulkProjects = data.bulkProjects;
             if (Array.isArray(data.handovers)) appState.handovers = data.handovers;
+            if (Array.isArray(data.warehouseRecords)) appState.warehouseRecords = data.warehouseRecords;
             if (data.catalogs) {
               appState.catalogs = {
                 designStaff: Array.isArray(data.catalogs.designStaff) ? data.catalogs.designStaff : [],
@@ -5443,11 +5446,12 @@
             if (btnText) btnText.textContent = `Làm Mới (${nowStr})`;
             const badge = document.getElementById('connStatusBadge');
             if (badge) {
-              if (data.serverVersion && data.serverVersion !== 'v6.0') {
-                badge.textContent = `⚠️ Mã.gs chưa cập nhật v6.0 (đang chạy ${data.serverVersion}) — Hãy dán Mã.gs mới & Triển khai lại!`;
+              const srvVerLive = String(data.serverVersion || 'v6.14');
+              if (data.serverVersion && !/^v6\./.test(srvVerLive)) {
+                badge.textContent = `⚠️ Mã.gs chưa cập nhật v6.14 (đang chạy ${srvVerLive}) — Hãy dán Mã.gs mới & Triển khai lại!`;
                 badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-rose-500/30 text-rose-200 border border-rose-400 font-bold';
               } else {
-                badge.textContent = `🟢 Tự đồng bộ đa người dùng v6.0 (${appState.tasks.length} CV • ${nowStr})`;
+                badge.textContent = `🟢 Tự đồng bộ đa người dùng ${srvVerLive} (${appState.tasks.length} CV • ${nowStr})`;
                 badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold';
               }
             }
@@ -5520,7 +5524,7 @@
       if (Date.now() - lastUserEditActivityAt < 10000) {
         return true;
       }
-      const modals = ['authLoginScreen', 'modalNewTask', 'modalEditPassword', 'modalChangePassword', 'modalManagePermissions', 'modalWaitTask', 'modalTaskMaterials', 'modalReturnToDesign', 'modalRowMachines', 'modalTelegramReminder', 'modalConfirmRenumber', 'modalBulkProjectConfig', 'modalPushBulkBatch', 'modalBulkRoomDetail', 'modalHandoverForm', 'modalHandoverConfirm'];
+      const modals = ['authLoginScreen', 'modalNewTask', 'modalEditPassword', 'modalChangePassword', 'modalManagePermissions', 'modalWaitTask', 'modalTaskMaterials', 'modalReturnToDesign', 'modalRowMachines', 'modalTelegramReminder', 'modalConfirmRenumber', 'modalBulkProjectConfig', 'modalPushBulkBatch', 'modalBulkRoomDetail', 'modalHandoverForm', 'modalHandoverConfirm', 'modalWarehouseUpdate'];
       return modals.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -5579,6 +5583,7 @@
       appState.tasks = filteredTasks;
       if (Array.isArray(data.bulkProjects)) appState.bulkProjects = data.bulkProjects;
       if (Array.isArray(data.handovers)) appState.handovers = data.handovers;
+      if (Array.isArray(data.warehouseRecords)) appState.warehouseRecords = data.warehouseRecords;
       if (data.catalogs) {
         appState.catalogs = {
           designStaff: Array.isArray(data.catalogs.designStaff) ? data.catalogs.designStaff : [],
@@ -6024,7 +6029,7 @@
       renderProductionTable();
       renderProjectsBoard();
       if (typeof renderHandoverTab === 'function') renderHandoverTab();
-      if (typeof renderWarehouseTab === 'function') renderWarehouseTab();
+      if (typeof renderWarehouseTab === 'function') { try { renderWarehouseTab(); } catch (whRenderErr) { console.error('renderWarehouseTab error:', whRenderErr); } }
       renderKpiTab();
       renderMachineEfficiencyTab();
       renderLoadBalanceTab();
@@ -8757,7 +8762,7 @@
                 if (!json || json.ok === false) {
                   const rawErr = (json && json.error) ? String(json.error) : 'Lỗi phản hồi từ Apps Script API';
                   if (rawErr.includes('Không hỗ trợ API action')) {
-                    throw new Error('Mã.gs trên Google Apps Script đang là BẢN CŨ chưa có hàm "' + action + '"! Hãy dán Mã.gs mới nhất (v6.6) rồi vào Triển khai → Quản lý bản triển khai → Chọn "Phiên bản mới" → Triển khai.');
+                    throw new Error('Mã.gs trên Google Apps Script đang là BẢN CŨ chưa có hàm "' + action + '"! Hãy dán Mã.gs mới nhất (v6.14) rồi vào Triển khai → Quản lý bản triển khai → Chọn "Phiên bản mới" → Triển khai.');
                   }
                   throw new Error(rawErr);
                 }
@@ -8849,6 +8854,7 @@
         const ver = String(getJson.data.serverVersion || 'v6.0');
         const caps = Array.isArray(getJson.data.capabilities) ? getJson.data.capabilities : [];
         const hasHandoverApi = caps.includes('handover');
+        const hasWarehouseApi = caps.includes('warehouse');
 
         // Bước 2: Kiểm tra POST { action: 'ping' } (kênh ghi dữ liệu giao hàng)
         const postResp = await fetch(url, {
@@ -8875,7 +8881,7 @@
         }
 
         if (statusEl) {
-          statusEl.innerHTML = `🟢 <b>Kết nối API hoàn hảo!</b> Server: <b>${escHtml(ver)}</b> • GET &amp; POST thông mạch • Hỗ trợ đầy đủ <b>Giao Hàng &amp; Hình Ảnh</b>.`;
+          statusEl.innerHTML = `🟢 <b>Kết nối API hoàn hảo!</b> Server: <b>${escHtml(ver)}</b> • GET &amp; POST thông mạch • ${hasWarehouseApi ? 'Hỗ trợ đầy đủ <b>Kho, Xuất CT &amp; Kiểm Tra Chéo</b>' : 'Đã kết nối (nên cập nhật Mã.gs v6.14 để bật đồng bộ Kho)'}.`;
         }
         showToast('✅ Kết nối API Google Sheet (' + ver + ') thành công!');
       } catch (err) {
@@ -11464,7 +11470,8 @@
       const unitLabel = boardQtyNum > 0 ? 'tấm' : 'HM';
 
       const qtyPlan = (wh && Number(wh.qtyPlan) > 0) ? Number(wh.qtyPlan) : defaultPlan;
-      const isProdComplete = m.prodPct >= 100 || (t.stageCut === 'Hoàn thành' && (t.stageEdge === 'Hoàn thành' || t.stageEdge === 'Bỏ qua') && (t.stageDrill === 'Hoàn thành' || t.stageDrill === 'Bỏ qua'));
+      const isSkippedSt = st => st === 'Bỏ qua' || st === 'Không thực hiện';
+      const isProdComplete = m.prodPct >= 100 || (t.stageCut === 'Hoàn thành' && (t.stageEdge === 'Hoàn thành' || isSkippedSt(t.stageEdge)) && (t.stageDrill === 'Hoàn thành' || isSkippedSt(t.stageDrill)));
 
       const qtyProduced = (wh && wh.qtyProduced !== '' && wh.qtyProduced != null)
         ? Number(wh.qtyProduced)
@@ -11624,7 +11631,7 @@
       // Rule 4: PROD_WITHOUT_DESIGN
       const designSt = m.designStatus || t.designStatus || 'Chưa thực hiện';
       const prodTouched = m.prodPct > 0 || isStageStartedOrDone(cutSt) || isStageStartedOrDone(edgeSt) || isStageStartedOrDone(drillSt) || item.qtyProduced > 0;
-      if (prodTouched && designSt !== 'Hoàn thành' && designSt !== 'Bỏ qua') {
+      if (prodTouched && designSt !== 'Hoàn thành' && designSt !== 'Bỏ qua' && designSt !== 'Không thực hiện') {
         alerts.push({
           code: 'PROD_WITHOUT_DESIGN',
           severity: 'warning',
@@ -11742,7 +11749,7 @@
       let icon = '○';
       if (s === 'Hoàn thành') { cls = 'bg-emerald-100 text-emerald-800 border-emerald-200'; icon = '✓'; }
       else if (s === 'Đang thực hiện') { cls = 'bg-blue-100 text-blue-800 border-blue-200'; icon = '◐'; }
-      else if (s === 'Bỏ qua') { cls = 'bg-slate-100 text-slate-400 border-slate-200 line-through'; icon = '–'; }
+      else if (s === 'Bỏ qua' || s === 'Không thực hiện') { cls = 'bg-slate-100 text-slate-400 border-slate-200 line-through'; icon = '–'; }
       return `<span class="px-1.5 py-0.5 rounded-md border text-[10px] font-bold ${cls}">${icon} ${label}</span>`;
     }
 
@@ -11797,7 +11804,7 @@
         const prev = projSel.value || 'ALL';
         const customers = Array.from(new Set(items.map(i => String(i.task.customer || '').trim()).filter(Boolean))).sort();
         projSel.innerHTML = '<option value="ALL">📂 Tất cả Dự án / Khách hàng</option>' +
-          customers.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+          customers.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
         projSel.value = customers.includes(prev) ? prev : 'ALL';
       }
 
@@ -11885,7 +11892,7 @@
           return `
             <div class="p-2 rounded-lg text-[11px] flex items-start gap-1.5 ${isE ? 'bg-rose-50 border border-rose-200 text-rose-900' : 'bg-amber-50 border border-amber-200 text-amber-900'}">
               <span class="shrink-0">${isE ? '🚨' : '⚠️'}</span>
-              <div><strong>${escapeHtml(a.label)}:</strong> ${escapeHtml(a.message)}</div>
+              <div><strong>${escHtml(a.label)}:</strong> ${escHtml(a.message)}</div>
             </div>`;
         }).join('');
 
@@ -11895,11 +11902,11 @@
               <div class="flex flex-wrap items-start justify-between gap-2">
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="px-2 py-0.5 rounded-md bg-[#0B3048] text-[#B9F12F] text-[11px] font-extrabold">${escapeHtml(t.code)}</span>
+                    <span class="px-2 py-0.5 rounded-md bg-[#0B3048] text-[#B9F12F] text-[11px] font-extrabold">${escHtml(t.code)}</span>
                     ${t.isUrgent ? '<span class="px-1.5 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-extrabold">🔥 GẤP</span>' : ''}
-                    <span class="text-xs font-bold text-slate-600 truncate">${escapeHtml(t.customer || 'Chưa rõ KH')}</span>
+                    <span class="text-xs font-bold text-slate-600 truncate">${escHtml(t.customer || 'Chưa rõ KH')}</span>
                   </div>
-                  <h4 class="text-sm font-extrabold text-slate-900 mt-1 break-words">${escapeHtml(t.title || '(Chưa đặt tên hạng mục)')}</h4>
+                  <h4 class="text-sm font-extrabold text-slate-900 mt-1 break-words">${escHtml(t.title || '(Chưa đặt tên hạng mục)')}</h4>
                 </div>
                 <span class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold shrink-0 ${statusBadgeCls}">${it.statusLabel}</span>
               </div>
@@ -11939,10 +11946,10 @@
 
               ${(wh.warehouseLocation || wh.shippedDate || wh.receiverInfo || wh.note) ? `
                 <div class="text-[11px] text-slate-600 bg-[#F2F0E9]/60 rounded-xl px-2.5 py-2 flex flex-wrap gap-x-3 gap-y-1">
-                  ${wh.warehouseLocation ? `<span>📍 Kho: <strong>${escapeHtml(wh.warehouseLocation)}</strong></span>` : ''}
-                  ${wh.shippedDate ? `<span>📅 Xuất CT: <strong>${escapeHtml(wh.shippedDate)}</strong></span>` : ''}
-                  ${wh.receiverInfo ? `<span>🚛 VC/Nhận: <strong>${escapeHtml(wh.receiverInfo)}</strong></span>` : ''}
-                  ${wh.note ? `<span class="w-full text-slate-500">📝 ${escapeHtml(wh.note)}</span>` : ''}
+                  ${wh.warehouseLocation ? `<span>📍 Kho: <strong>${escHtml(wh.warehouseLocation)}</strong></span>` : ''}
+                  ${wh.shippedDate ? `<span>📅 Xuất CT: <strong>${escHtml(wh.shippedDate)}</strong></span>` : ''}
+                  ${wh.receiverInfo ? `<span>🚛 VC/Nhận: <strong>${escHtml(wh.receiverInfo)}</strong></span>` : ''}
+                  ${wh.note ? `<span class="w-full text-slate-500">📝 ${escHtml(wh.note)}</span>` : ''}
                 </div>
               ` : ''}
 
@@ -11950,14 +11957,24 @@
             </div>
 
             <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
-              <button type="button" onclick="openWarehouseModal('${escapeHtml(t.code)}')" class="px-3 py-1.5 rounded-xl bg-[#0B3048] hover:bg-[#103F5C] text-[#B9F12F] text-[11px] font-extrabold transition">✏️ Cập Nhật Kho / Xuất CT</button>
+              <button type="button" onclick="openWarehouseModal('${escHtml(t.code)}')" class="px-3 py-1.5 rounded-xl bg-[#0B3048] hover:bg-[#103F5C] text-[#B9F12F] text-[11px] font-extrabold transition">✏️ Cập Nhật Kho / Xuất CT</button>
               <div class="flex items-center gap-1.5">
-                ${it.qtyInStock > 0 ? `<button type="button" onclick="quickDispatchAllToSite('${escapeHtml(t.code)}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">🚚 Xuất Hết Đi CT</button>` : ''}
-                <button type="button" onclick="openTaskInForm('${escapeHtml(t.code)}')" class="px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">📋 Xem CV</button>
+                ${it.qtyInStock > 0 ? `<button type="button" onclick="quickDispatchAllToSite('${escHtml(t.code)}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">🚚 Xuất Hết Đi CT</button>` : ''}
+                <button type="button" onclick="openTaskInForm('${escHtml(t.code)}')" class="px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">📋 Xem CV</button>
               </div>
             </div>
           </div>`;
       }).join('');
+    }
+
+    function openTaskInForm(taskCode) {
+      if (!taskCode) return;
+      const sel = document.getElementById('formTaskSelect');
+      if (sel) {
+        sel.value = taskCode;
+        if (typeof handleFormTaskChange === 'function') handleFormTaskChange();
+      }
+      if (typeof switchTab === 'function') switchTab('nhap-lieu');
     }
 
     function openWarehouseModal(taskCode) {
@@ -12046,7 +12063,7 @@
         if (qtyShipped > 0 && m.prodPct === 0) {
           errs.push('Tiến độ SX trên bảng đang là 0% nhưng bạn lại nhập SL Đã xuất công trình!');
         }
-        if (qtyProduced > 0 && m.designStatus !== 'Hoàn thành' && m.designStatus !== 'Bỏ qua') {
+        if (qtyProduced > 0 && m.designStatus !== 'Hoàn thành' && m.designStatus !== 'Bỏ qua' && m.designStatus !== 'Không thực hiện') {
           warns.push(`Bộ Phận Thiết Kế hiện đang "${m.designStatus}" — cần kiểm tra lại bản vẽ!`);
         }
       }
@@ -12063,11 +12080,11 @@
         if (errs.length > 0) {
           box.className = 'rounded-xl p-2.5 text-[11px] bg-rose-50 border border-rose-300 text-rose-900 space-y-1';
           box.innerHTML = '<div class="font-extrabold">🚨 LỖI LOGIC CÔNG ĐOẠN (Cần kiểm tra lại):</div>' +
-            errs.concat(warns).map(e => `<div>• ${escapeHtml(e)}</div>`).join('');
+            errs.concat(warns).map(e => `<div>• ${escHtml(e)}</div>`).join('');
         } else if (warns.length > 0) {
           box.className = 'rounded-xl p-2.5 text-[11px] bg-amber-50 border border-amber-300 text-amber-900 space-y-1';
           box.innerHTML = '<div class="font-extrabold">⚠️ CẢNH BÁO SẢN XUẤT THỪA / CÔNG ĐOẠN:</div>' +
-            warns.map(w => `<div>• ${escapeHtml(w)}</div>`).join('');
+            warns.map(w => `<div>• ${escHtml(w)}</div>`).join('');
         } else {
           box.className = 'rounded-xl p-2.5 text-[11px] bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold';
           box.textContent = '✅ Số liệu tồn kho & xuất công trình khớp logic với tiến độ sản xuất.';
@@ -12089,9 +12106,9 @@
       renderWarehouseTab();
       renderTopKpi();
 
-      if (isInsideGoogleAppsScript() && google && google.script && google.script.run) {
-        const auth = (typeof getActiveAuthPayload === 'function') ? getActiveAuthPayload() : {};
-        google.script.run
+      if (isInsideGoogleAppsScript()) {
+        const auth = (typeof getAuthPayload === 'function') ? getAuthPayload() : null;
+        window.google.script.run
           .withSuccessHandler(res => {
             if (res && res.blockedByLogic) {
               showToast('🚨 Server chặn lưu do lỗi logic: ' + (res.message || ''), 'warning');
