@@ -578,6 +578,41 @@
       background-color: var(--vl-prog-fill, #0B3048);
       border-radius: 9999px;
     }
+
+    /* ==================== v6.18: ACCESSIBLE TABS (tablist / tab / tabpanel + underline indicator) ==================== */
+    .vl-tablist-underline {
+      border-bottom: 1px solid #DFDBD0;
+      padding-bottom: 4px;
+    }
+    .vl-sub-pill[role="tab"],
+    .wh-bucket-btn[role="tab"] {
+      position: relative;
+      outline: none;
+    }
+    .vl-sub-pill[role="tab"]:focus-visible,
+    .wh-bucket-btn[role="tab"]:focus-visible {
+      box-shadow: 0 0 0 2px #0B3048, 0 0 0 4px #B9F12F;
+    }
+    .vl-sub-pill[role="tab"]::after,
+    .wh-bucket-btn[role="tab"]::after {
+      content: '';
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: -5px;
+      height: 3px;
+      border-radius: 9999px;
+      background-color: #0B3048;
+      transform: scaleX(0);
+      transform-origin: center;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      opacity: 0;
+    }
+    .vl-sub-pill[role="tab"][aria-selected="true"]::after,
+    .wh-bucket-btn[role="tab"][aria-selected="true"]::after {
+      transform: scaleX(1);
+      opacity: 1;
+    }
   </style>
   <script src="config.js" onerror="window.__QLSX_CONFIG__=window.__QLSX_CONFIG__||{}"></script>
 </head>
@@ -989,15 +1024,15 @@
         <!-- Contextual Sub-Tab Pill Bar (shown for consolidated groups) -->
         <div id="vlSubTabBar" class="hidden flex flex-wrap items-center gap-2 pt-0.5">
           <!-- Group: Tổng Hợp & Nhập Liệu -->
-          <div id="vlSubGroup-tong-hop" class="hidden flex flex-wrap items-center gap-2">
-            <button id="vlSubPill-tong-hop" type="button" onclick="switchTab('tong-hop')" class="vl-sub-pill">📊 Bảng Tổng Hợp &amp; Deadline</button>
-            <button id="vlSubPill-nhap-lieu" type="button" onclick="switchTab('nhap-lieu')" class="vl-sub-pill">📝 Nhập / Sửa Công Việc (Form)</button>
+          <div id="vlSubGroup-tong-hop" role="tablist" aria-label="Chuyển đổi góc nhìn Tổng Hợp và Nhập Liệu" onkeydown="handleVlTablistKeydown(event)" class="hidden vl-tablist-underline flex flex-wrap items-center gap-2">
+            <button id="vlSubPill-tong-hop" type="button" role="tab" aria-selected="true" aria-controls="panel-tong-hop" tabindex="0" onclick="switchTab('tong-hop')" class="vl-sub-pill">📊 Bảng Tổng Hợp &amp; Deadline</button>
+            <button id="vlSubPill-nhap-lieu" type="button" role="tab" aria-selected="false" aria-controls="panel-nhap-lieu" tabindex="-1" onclick="switchTab('nhap-lieu')" class="vl-sub-pill">📝 Nhập / Sửa Công Việc (Form)</button>
           </div>
           <!-- Group: Máy, Công Suất & KPI -->
-          <div id="vlSubGroup-may-cong-suat" class="hidden flex flex-wrap items-center gap-2">
-            <button id="vlSubPill-can-bang" type="button" onclick="switchTab('can-bang')" class="vl-sub-pill">⚖️ Cân Bằng Tải Máy</button>
-            <button id="vlSubPill-may-moc" type="button" onclick="switchTab('may-moc')" class="vl-sub-pill">⚙️ Sản Lượng &amp; Hiệu Suất Máy</button>
-            <button id="vlSubPill-kpi" type="button" onclick="switchTab('kpi')" class="vl-sub-pill">🏆 KPI Hằng Tháng</button>
+          <div id="vlSubGroup-may-cong-suat" role="tablist" aria-label="Chuyển đổi góc nhìn Máy, Công Suất và KPI" onkeydown="handleVlTablistKeydown(event)" class="hidden vl-tablist-underline flex flex-wrap items-center gap-2">
+            <button id="vlSubPill-can-bang" type="button" role="tab" aria-selected="true" aria-controls="panel-can-bang" tabindex="0" onclick="switchTab('can-bang')" class="vl-sub-pill">⚖️ Cân Bằng Tải Máy</button>
+            <button id="vlSubPill-may-moc" type="button" role="tab" aria-selected="false" aria-controls="panel-may-moc" tabindex="-1" onclick="switchTab('may-moc')" class="vl-sub-pill">⚙️ Sản Lượng &amp; Hiệu Suất Máy</button>
+            <button id="vlSubPill-kpi" type="button" role="tab" aria-selected="false" aria-controls="panel-kpi" tabindex="-1" onclick="switchTab('kpi')" class="vl-sub-pill">🏆 KPI Hằng Tháng</button>
           </div>
         </div>
 
@@ -1861,13 +1896,13 @@
 
         <!-- Bộ lọc nhanh (responsive flex-wrap, không cuộn ngang) -->
         <div class="p-3.5 bg-white space-y-3">
-          <div class="flex flex-wrap items-center gap-2" id="warehouseBucketFilterBar">
-            <button type="button" data-wh-bucket="ALL" onclick="setWarehouseFilterBucket('ALL')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-[#0B3048] bg-[#0B3048] text-white transition">Tất cả (<span id="whCountAll">0</span>)</button>
-            <button type="button" data-wh-bucket="not-produced" onclick="setWarehouseFilterBucket('not-produced')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">⏳ Chưa sản xuất (<span id="whCountNotProd">0</span>)</button>
-            <button type="button" data-wh-bucket="in-prod" onclick="setWarehouseFilterBucket('in-prod')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 transition">⚙️ Đang sản xuất (<span id="whCountInProd">0</span>)</button>
-            <button type="button" data-wh-bucket="in-stock" onclick="setWarehouseFilterBucket('in-stock')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 transition">📦 Tồn kho xưởng (<span id="whCountInStock">0</span>)</button>
-            <button type="button" data-wh-bucket="shipped" onclick="setWarehouseFilterBucket('shipped')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">🚚 Đã xuất công trình (<span id="whCountShipped">0</span>)</button>
-            <button type="button" data-wh-bucket="alerts" onclick="setWarehouseFilterBucket('alerts')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 transition">🚨 Có cảnh báo logic (<span id="whCountAlerts">0</span>)</button>
+          <div class="vl-tablist-underline flex flex-wrap items-center gap-2" id="warehouseBucketFilterBar" role="tablist" aria-label="Phân loại trạng thái Kho và Xuất Công Trình" onkeydown="handleVlTablistKeydown(event)">
+            <button id="whTab-ALL" type="button" role="tab" aria-selected="true" aria-controls="warehouseListContainer" tabindex="0" data-wh-bucket="ALL" onclick="setWarehouseFilterBucket('ALL')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-[#0B3048] bg-[#0B3048] text-white transition">Tất cả (<span id="whCountAll">0</span>)</button>
+            <button id="whTab-not-produced" type="button" role="tab" aria-selected="false" aria-controls="warehouseListContainer" tabindex="-1" data-wh-bucket="not-produced" onclick="setWarehouseFilterBucket('not-produced')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 transition">⏳ Chưa sản xuất (<span id="whCountNotProd">0</span>)</button>
+            <button id="whTab-in-prod" type="button" role="tab" aria-selected="false" aria-controls="warehouseListContainer" tabindex="-1" data-wh-bucket="in-prod" onclick="setWarehouseFilterBucket('in-prod')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 transition">⚙️ Đang sản xuất (<span id="whCountInProd">0</span>)</button>
+            <button id="whTab-in-stock" type="button" role="tab" aria-selected="false" aria-controls="warehouseListContainer" tabindex="-1" data-wh-bucket="in-stock" onclick="setWarehouseFilterBucket('in-stock')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 transition">📦 Tồn kho xưởng (<span id="whCountInStock">0</span>)</button>
+            <button id="whTab-shipped" type="button" role="tab" aria-selected="false" aria-controls="warehouseListContainer" tabindex="-1" data-wh-bucket="shipped" onclick="setWarehouseFilterBucket('shipped')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition">🚚 Đã xuất công trình (<span id="whCountShipped">0</span>)</button>
+            <button id="whTab-alerts" type="button" role="tab" aria-selected="false" aria-controls="warehouseListContainer" tabindex="-1" data-wh-bucket="alerts" onclick="setWarehouseFilterBucket('alerts')" class="wh-bucket-btn px-3 py-1.5 rounded-xl text-xs font-bold border border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 transition">🚨 Có cảnh báo logic (<span id="whCountAlerts">0</span>)</button>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1880,7 +1915,7 @@
       </div>
 
       <!-- Danh sách thẻ kho & xuất công trình (lưới responsive 1-2 cột, không cuộn ngang) -->
-      <div id="warehouseListContainer" class="grid grid-cols-1 xl:grid-cols-2 gap-3"></div>
+      <div id="warehouseListContainer" role="tabpanel" aria-labelledby="whTab-ALL" tabindex="0" class="grid grid-cols-1 xl:grid-cols-2 gap-3"></div>
     </section>
 
     <!-- MODAL TIMELINE LỊCH SỬ CÔNG ĐOẠN ĐẦU VIỆC (v6.15) -->
@@ -3568,8 +3603,8 @@
     }
 
     function confirmReturnToDesign() {
-      if (!ensureEditAllowed('prod', returningTaskCode)) return;
       if (!returnDesignTaskCode) return;
+      if (!ensureEditAllowed('prod', returnDesignTaskCode)) return;
       const t = appState.tasks.find(x => x.code === returnDesignTaskCode);
       if (!t) return;
 
@@ -3594,6 +3629,7 @@
       t.designStatus = 'Đang thực hiện';
       t.designNote = t.designNote ? `${logLine} | ${t.designNote}` : logLine;
       t.overallNote = `${logLine}`;
+      t._localDirty = true;
 
       saveState();
       populateTaskSelector();
@@ -7043,9 +7079,22 @@
       if (grpTongHop) grpTongHop.classList.toggle('hidden', !inTongHop);
       if (grpMay) grpMay.classList.toggle('hidden', !inMay);
 
-      document.querySelectorAll('.vl-sub-pill').forEach(p => p.classList.remove('is-active'));
+      document.querySelectorAll('.vl-sub-pill').forEach(p => {
+        p.classList.remove('is-active');
+        p.setAttribute('aria-selected', 'false');
+        p.setAttribute('tabindex', '-1');
+      });
       const activePill = document.getElementById(`vlSubPill-${validId}`);
-      if (activePill) activePill.classList.add('is-active');
+      if (activePill) {
+        activePill.classList.add('is-active');
+        activePill.setAttribute('aria-selected', 'true');
+        activePill.setAttribute('tabindex', '0');
+      }
+      const activePanelEl = document.getElementById(`panel-${validId}`);
+      if (activePanelEl) {
+        activePanelEl.setAttribute('role', 'tabpanel');
+        activePanelEl.setAttribute('aria-labelledby', activePill ? activePill.id : (sidebarMap[validId] || 'sbNav-home'));
+      }
 
       // Global filter bar visibility
       const fBar = document.getElementById('globalFilterBar');
@@ -12131,12 +12180,18 @@
       setT('whCountAlerts', cntAlerts);
       setT('whHeaderAlertCount', cntAlerts);
 
-      // Update active filter pill styling
+      // Update active tab styling, aria-selected, roving tabindex & tabpanel aria-labelledby
       document.querySelectorAll('.wh-bucket-btn').forEach(btn => {
         const isAct = btn.getAttribute('data-wh-bucket') === currentWarehouseBucketFilter;
         btn.classList.toggle('ring-2', isAct);
         btn.classList.toggle('ring-[#0B3048]', isAct);
         btn.classList.toggle('ring-offset-1', isAct);
+        btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        btn.setAttribute('tabindex', isAct ? '0' : '-1');
+        if (isAct) {
+          const whPanel = document.getElementById('warehouseListContainer');
+          if (whPanel && btn.id) whPanel.setAttribute('aria-labelledby', btn.id);
+        }
       });
 
       // Populate Project Filter dropdown preserving selection
@@ -12995,6 +13050,31 @@
           </div>
           <progress class="vl-linear-progress" value="${clamped}" max="100" aria-label="${escHtml(ariaLbl)}" style="--vl-prog-fill:${escHtml(fillHex)};">${clamped}%</progress>
         </div>`;
+    }
+
+
+    // ============================================================================
+    // v6.18: ACCESSIBLE TABS KEYBOARD NAVIGATION (ArrowLeft / ArrowRight / Home / End)
+    // ============================================================================
+    function handleVlTablistKeydown(e) {
+      if (!e || !e.currentTarget) return;
+      const key = e.key;
+      if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(key)) return;
+      const tabs = Array.from(e.currentTarget.querySelectorAll('[role="tab"]')).filter(el => !el.disabled);
+      if (tabs.length < 2) return;
+      const curIdx = tabs.indexOf(document.activeElement);
+      const startIdx = curIdx >= 0 ? curIdx : Math.max(0, tabs.findIndex(t => t.getAttribute('aria-selected') === 'true'));
+      let nextIdx = startIdx;
+      if (key === 'ArrowRight') nextIdx = (startIdx + 1) % tabs.length;
+      else if (key === 'ArrowLeft') nextIdx = (startIdx - 1 + tabs.length) % tabs.length;
+      else if (key === 'Home') nextIdx = 0;
+      else if (key === 'End') nextIdx = tabs.length - 1;
+      e.preventDefault();
+      const targetTab = tabs[nextIdx];
+      if (targetTab) {
+        if (typeof targetTab.focus === 'function') targetTab.focus();
+        if (typeof targetTab.click === 'function') targetTab.click();
+      }
     }
 
     if (document.readyState === 'loading') {
