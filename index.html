@@ -424,6 +424,83 @@
       color: #64748b;
       font-style: italic;
     }
+
+    /* ==================== v6.16: STATUS DOT / PRESENCE INDICATOR ==================== */
+    .vl-status-dot-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 10px;
+      height: 10px;
+      flex-shrink: 0;
+    }
+    .vl-status-dot-core {
+      position: relative;
+      z-index: 1;
+      width: 10px;
+      height: 10px;
+      border-radius: 9999px;
+      background-color: #94a3b8;
+      display: block;
+    }
+    .vl-status-dot-wrap[data-status="available"] .vl-status-dot-core,
+    .vl-status-dot-wrap[data-status="available"] .vl-status-dot-ping { background-color: #10b981; }
+    .vl-status-dot-wrap[data-status="away"] .vl-status-dot-core,
+    .vl-status-dot-wrap[data-status="away"] .vl-status-dot-ping { background-color: #f59e0b; }
+    .vl-status-dot-wrap[data-status="busy"] .vl-status-dot-core,
+    .vl-status-dot-wrap[data-status="busy"] .vl-status-dot-ping { background-color: #ef4444; }
+    .vl-status-dot-wrap[data-status="offline"] .vl-status-dot-core,
+    .vl-status-dot-wrap[data-status="offline"] .vl-status-dot-ping { background-color: #94a3b8; }
+
+    .vl-status-dot-ping {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      opacity: 0;
+      pointer-events: none;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .vl-status-dot-wrap.is-live .vl-status-dot-ping {
+        opacity: 0.75;
+        animation: vlStatusPing 1.5s cubic-bezier(0, 0, 0.2, 1) infinite;
+      }
+    }
+    @keyframes vlStatusPing {
+      75%, 100% {
+        transform: scale(2.15);
+        opacity: 0;
+      }
+    }
+
+    /* Circular avatar with overlapping lower-right PresenceBadge + 2px separation ring */
+    .vl-avatar-presence {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .vl-avatar-presence .vl-status-dot-wrap {
+      position: absolute;
+      right: -1px;
+      bottom: -1px;
+      width: 12px;
+      height: 12px;
+    }
+    .vl-avatar-presence .vl-status-dot-core {
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--vl-dot-surface, #ffffff);
+      box-sizing: border-box;
+    }
   </style>
   <script src="config.js" onerror="window.__QLSX_CONFIG__=window.__QLSX_CONFIG__||{}"></script>
 </head>
@@ -677,6 +754,19 @@
 
       <!-- Sidebar Utility Footer -->
       <div class="p-3 border-t border-white/10 space-y-1.5 bg-[#072133]/70">
+        <div id="vlSidebarPresenceCard" class="sb-footer-extra flex items-center gap-2.5 px-2 py-1.5 mb-1 rounded-xl bg-white/5 border border-white/10" style="--vl-dot-surface:#072133;">
+          <span class="vl-avatar-presence bg-[#B9F12F]/20 text-[#B9F12F]">
+            <span id="sbPresenceInitials">VL</span>
+            <span id="sbPresenceDot" class="vl-status-dot-wrap" data-status="offline" role="img" aria-label="Chưa đăng nhập">
+              <span class="vl-status-dot-ping"></span>
+              <span class="vl-status-dot-core"></span>
+            </span>
+          </span>
+          <div class="min-w-0 flex-1">
+            <div id="sbPresenceName" class="text-[11px] font-extrabold text-white truncate">Chưa đăng nhập</div>
+            <div id="sbPresenceStatusText" class="text-[10px] text-[#F2F0E9]/65 truncate">Ngoại tuyến</div>
+          </div>
+        </div>
         <div class="sb-footer-extra grid grid-cols-2 gap-1.5">
           <button id="btnOpenPrintPlan" type="button" onclick="openPrintPlanModal()" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#F2F0E9] text-[11px] font-bold transition flex items-center justify-center gap-1" title="Xem trước và in Kế hoạch sản xuất ngày (A4 ngang)">
             <span>🖨️</span><span>In KHSX</span>
@@ -733,6 +823,13 @@
             <div class="min-w-0">
               <div class="flex items-center gap-2 flex-wrap">
                 <h1 id="vlActiveTabTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-[#0B3048] truncate">Trang Chủ Dashboard</h1>
+                <span id="vlLiveConnPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#DFDBD0] text-[11px] font-bold text-[#0B3048] shadow-2xs" title="Trạng thái kết nối Google Sheet">
+                  <span id="vlLiveConnDot" class="vl-status-dot-wrap" data-status="offline" aria-hidden="true">
+                    <span class="vl-status-dot-ping"></span>
+                    <span class="vl-status-dot-core"></span>
+                  </span>
+                  <span id="vlLiveConnText">Ngoại tuyến</span>
+                </span>
                 <span id="connStatusBadge" class="hidden" aria-hidden="true"></span>
               </div>
               <p class="text-[11px] text-[#0B3048]/65 truncate">Ngày kiểm tra: <span id="headerRefDate" class="font-bold text-[#0B3048]">2026-12-13</span></p>
@@ -968,6 +1065,7 @@
                 <h3 class="text-sm font-extrabold text-[#0B3048]">🔄 Nhịp Vận Hành Theo Bộ Phận</h3>
                 <p class="text-[11px] text-[#0B3048]/60">Tình trạng tồn đọng tại Phòng Thiết Kế &amp; 4 công đoạn Sản Xuất</p>
               </div>
+              <div id="homeStaffPresenceList" class="flex flex-wrap gap-2"></div>
               <div id="homeDeptPulseBox" class="space-y-3 text-xs"></div>
               <div class="pt-2 border-t border-[#E6E2D6] flex items-center justify-between gap-2">
                 <button type="button" onclick="switchTab('thiet-ke')" class="flex-1 py-2 rounded-xl bg-[#F2F0E9] hover:bg-[#0B3048] hover:text-white text-[#0B3048] font-bold text-xs transition">📐 Mở Thiết Kế</button>
@@ -6180,6 +6278,7 @@
 
     function refreshAllViews() {
       updateEditPermissionUI();
+      if (typeof syncPresenceIndicatorsUI === 'function') { try { syncPresenceIndicatorsUI(); } catch (pErr) {} }
       populateProjectDatalist();
       populateFilterDropdowns();
       renderTopKpi();
@@ -6983,6 +7082,7 @@
       }
 
       if (typeof renderHomeTimelineCard === 'function') { try { renderHomeTimelineCard(); } catch (tlErr) { console.error(tlErr); } }
+      if (typeof renderHomeStaffPresenceStrip === 'function') { try { renderHomeStaffPresenceStrip(); } catch (spErr) { console.error(spErr); } }
 
       // Department pulse
       const pulseEl = document.getElementById('homeDeptPulseBox');
@@ -12071,7 +12171,7 @@
                   </div>
                   <h4 class="text-sm font-extrabold text-slate-900 mt-1 break-words">${escHtml(t.title || '(Chưa đặt tên hạng mục)')}</h4>
                 </div>
-                <span class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold shrink-0 ${statusBadgeCls}">${it.statusLabel}</span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-extrabold shrink-0 ${statusBadgeCls}">${typeof renderStatusDotHtml === 'function' ? renderStatusDotHtml(hasErr ? 'busy' : (it.bucket === 'shipped' || it.bucket === 'in-prod' ? 'available' : (it.bucket === 'in-stock' ? 'away' : 'offline')), it.statusLabel, { live: it.bucket === 'in-prod' && !hasErr }) : ''}<span>${it.statusLabel}</span></span>
               </div>
 
               <!-- Dải kiểm tra chéo 5 công đoạn -->
@@ -12619,6 +12719,151 @@
 
     function closeTaskTimelineModal() {
       document.getElementById('modalTaskTimeline')?.classList.add('hidden');
+    }
+
+
+    // ============================================================================
+    // v6.16: STATUS DOT (PRESENCE INDICATOR) HELPERS & LIVE SYNC / STAFF PRESENCE
+    // ============================================================================
+    function renderStatusDotHtml(status, accessibleLabel, opts) {
+      const st = ['available', 'away', 'busy', 'offline'].includes(status) ? status : 'offline';
+      const isLive = Boolean(opts && opts.live);
+      const label = accessibleLabel || (st === 'available' ? 'Đang hoạt động' : st === 'away' ? 'Tạm chờ' : st === 'busy' ? 'Cảnh báo / Quá hạn' : 'Ngoại tuyến');
+      return `<span class="vl-status-dot-wrap${isLive ? ' is-live' : ''}" data-status="${st}" role="img" aria-label="${escHtml(label)}" title="${escHtml(label)}"><span class="vl-status-dot-ping"></span><span class="vl-status-dot-core"></span></span>`;
+    }
+
+    function getInitialsForAvatar(name) {
+      const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return 'VL';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function renderAvatarWithPresenceHtml(name, status, statusText, opts) {
+      const initials = getInitialsForAvatar(name);
+      const surface = (opts && opts.surface) || '#ffffff';
+      const live = Boolean(opts && opts.live);
+      const dot = renderStatusDotHtml(status, `${name}: ${statusText}`, { live: live });
+      return `
+        <div class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white border border-[#E6E2D6] shadow-2xs" style="--vl-dot-surface:${escHtml(surface)};" title="${escHtml(name)} — ${escHtml(statusText)}">
+          <span class="vl-avatar-presence bg-[#0B3048] text-[#B9F12F]">
+            <span>${escHtml(initials)}</span>
+            ${dot}
+          </span>
+          <div class="min-w-0 leading-tight">
+            <div class="text-[11px] font-extrabold text-[#0B3048] truncate max-w-[115px]">${escHtml(name)}</div>
+            <div class="text-[10px] font-semibold text-slate-500 truncate max-w-[115px]">${escHtml(statusText)}</div>
+          </div>
+        </div>`;
+    }
+
+    function updateLiveConnectionDotFromBadge() {
+      const badge = document.getElementById('connStatusBadge');
+      const dot = document.getElementById('vlLiveConnDot');
+      const txt = document.getElementById('vlLiveConnText');
+      if (!dot || !txt) return;
+      const raw = String(badge ? badge.textContent : '').trim();
+      let st = 'offline';
+      let live = false;
+      let label = isInsideGoogleAppsScript() ? 'Live Google Sheet' : 'Ngoại tuyến';
+
+      if (raw.includes('🟢')) {
+        st = 'available';
+        live = true;
+        label = 'Live Google Sheet';
+      } else if (raw.includes('🟡') || raw.includes('⏸️')) {
+        st = 'away';
+        live = true;
+        label = raw.includes('⏸️') ? 'Tạm hoãn đồng bộ' : 'Đang đồng bộ...';
+      } else if (raw.includes('🔴') || raw.includes('⚠️')) {
+        st = 'busy';
+        live = false;
+        label = raw.includes('⚠️') ? 'Cần cập nhật Mã.gs' : 'Lỗi đồng bộ';
+      } else if (isInsideGoogleAppsScript()) {
+        st = 'available';
+        live = true;
+        label = 'Live Google Sheet';
+      }
+
+      dot.setAttribute('data-status', st);
+      dot.classList.toggle('is-live', live);
+      txt.textContent = label;
+    }
+
+    function syncPresenceIndicatorsUI() {
+      // 1. Sidebar User Avatar Presence
+      const iniEl = document.getElementById('sbPresenceInitials');
+      const dotEl = document.getElementById('sbPresenceDot');
+      const nameEl = document.getElementById('sbPresenceName');
+      const stEl = document.getElementById('sbPresenceStatusText');
+      if (dotEl && nameEl && stEl) {
+        if (currentUser && currentUser.username) {
+          const fullName = currentUser.fullName || currentUser.username;
+          if (iniEl) iniEl.textContent = getInitialsForAvatar(fullName);
+          nameEl.textContent = fullName;
+          const roleTxt = (typeof getRoleShortLabel === 'function') ? getRoleShortLabel(currentUser.role, currentUser.perms) : 'Trực tuyến';
+          stEl.textContent = 'Trực tuyến • ' + roleTxt;
+          dotEl.setAttribute('data-status', 'available');
+          dotEl.classList.add('is-live');
+          dotEl.setAttribute('aria-label', fullName + ': Đang trực tuyến');
+        } else {
+          if (iniEl) iniEl.textContent = 'VL';
+          nameEl.textContent = 'Chưa đăng nhập';
+          stEl.textContent = 'Ngoại tuyến';
+          dotEl.setAttribute('data-status', 'offline');
+          dotEl.classList.remove('is-live');
+          dotEl.setAttribute('aria-label', 'Chưa đăng nhập');
+        }
+      }
+      // 2. Live Connection Dot
+      updateLiveConnectionDotFromBadge();
+    }
+
+    function renderHomeStaffPresenceStrip() {
+      const el = document.getElementById('homeStaffPresenceList');
+      if (!el) return;
+      const tasks = Array.isArray(appState.tasks) ? appState.tasks : [];
+      const staffStats = new Map();
+
+      const touch = (rawName) => {
+        const n = String(rawName || '').trim();
+        if (!n) return null;
+        if (!staffStats.has(n)) staffStats.set(n, { name: n, overdue: 0, active: 0, waiting: 0 });
+        return staffStats.get(n);
+      };
+
+      tasks.forEach(t => {
+        const m = computeTaskMetrics(t);
+        if (m.alertStatus === 'Hoàn thành') return;
+        const dRec = (m.designStatus !== 'Hoàn thành' && m.designStatus !== 'Bỏ qua' && m.designStatus !== 'Không thực hiện') ? touch(t.designStaff) : null;
+        const pRec = (typeof isTaskSentToProd === 'function' && isTaskSentToProd(t)) ? touch(t.prodStaff) : null;
+        [dRec, pRec].filter(Boolean).forEach(rec => {
+          if (m.alertStatus === 'Quá hạn') rec.overdue++;
+          else if (m.alertStatus === 'Đang chờ' || t.waitStatus === 'Đang chờ') rec.waiting++;
+          else rec.active++;
+        });
+      });
+
+      // Include catalog staff with 0 open tasks as offline/idle so presence states are clear
+      const catalogNames = [
+        ...(appState.catalogs?.designStaff || []),
+        ...(appState.catalogs?.prodStaff || [])
+      ];
+      catalogNames.forEach(n => touch(n));
+
+      const arr = Array.from(staffStats.values()).slice(0, 6);
+      if (arr.length === 0) {
+        el.innerHTML = '';
+        return;
+      }
+
+      el.innerHTML = arr.map(s => {
+        let st = 'offline', live = false, label = 'Sẵn sàng';
+        if (s.overdue > 0) { st = 'busy'; label = `Quá hạn (${s.overdue})`; }
+        else if (s.active > 0) { st = 'available'; live = true; label = `Đang làm (${s.active})`; }
+        else if (s.waiting > 0) { st = 'away'; label = `Đang chờ (${s.waiting})`; }
+        return renderAvatarWithPresenceHtml(s.name, st, label, { surface: '#ffffff', live: live });
+      }).join('');
     }
 
     if (document.readyState === 'loading') {
