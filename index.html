@@ -298,6 +298,132 @@
       }
     }
 
+
+    /* ==================== v6.15: VERTICAL CHRONOLOGICAL TIMELINE (<ol>) ==================== */
+    .vl-timeline {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .vl-tl-item {
+      display: grid;
+      grid-template-columns: 88px 24px minmax(0, 1fr);
+      column-gap: 10px;
+      align-items: stretch;
+    }
+    @media (min-width: 640px) {
+      .vl-tl-item {
+        grid-template-columns: 112px 28px minmax(0, 1fr);
+        column-gap: 12px;
+      }
+    }
+    .vl-tl-opposite {
+      text-align: right;
+      padding-top: 2px;
+      padding-bottom: 18px;
+      font-size: 11px;
+      line-height: 1.35;
+      color: rgba(11, 48, 72, 0.62);
+      font-variant-numeric: tabular-nums;
+      word-break: break-word;
+    }
+    .vl-tl-opposite time {
+      display: block;
+      font-weight: 700;
+      color: #0B3048;
+    }
+    .vl-tl-opposite .vl-tl-subtime {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: rgba(11, 48, 72, 0.5);
+    }
+    .vl-tl-separator {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .vl-tl-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      margin-top: 4px;
+      flex-shrink: 0;
+      background: #0B3048;
+      border: 2px solid #0B3048;
+      box-shadow: 0 0 0 3px rgba(11, 48, 72, 0.1);
+      position: relative;
+    }
+    .vl-tl-dot.is-done {
+      background: #059669;
+      border-color: #059669;
+      box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+    }
+    .vl-tl-dot.is-warn {
+      background: #d97706;
+      border-color: #d97706;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
+    }
+    .vl-tl-dot.is-error {
+      background: #e11d48;
+      border-color: #e11d48;
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.16);
+    }
+    .vl-tl-dot.is-loading {
+      background: #ffffff;
+      border: 2.5px solid #0284c7;
+      box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.45);
+      animation: vlTlPulse 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes vlTlPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(2, 132, 199, 0); }
+    }
+    .vl-tl-connector {
+      width: 2px;
+      flex: 1 1 auto;
+      min-height: 22px;
+      margin: 4px 0;
+      background: #cbd5e1;
+      border-radius: 2px;
+    }
+    .vl-tl-item:last-child .vl-tl-connector {
+      display: none;
+    }
+    .vl-tl-item:last-child .vl-tl-opposite,
+    .vl-tl-item:last-child .vl-tl-content {
+      padding-bottom: 4px;
+    }
+    .vl-tl-content {
+      padding-bottom: 18px;
+      min-width: 0;
+    }
+    .vl-tl-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #0B3048;
+      line-height: 1.35;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .vl-tl-detail {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: #475569;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .vl-tl-item.is-in-progress .vl-tl-title {
+      color: #0369a1;
+    }
+    .vl-tl-item.is-in-progress .vl-tl-detail {
+      color: #64748b;
+      font-style: italic;
+    }
   </style>
   <script src="config.js" onerror="window.__QLSX_CONFIG__=window.__QLSX_CONFIG__||{}"></script>
 </head>
@@ -848,6 +974,22 @@
                 <button type="button" onclick="switchTab('san-xuat')" class="flex-1 py-2 rounded-xl bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] font-bold text-xs transition">🏭 Mở Sản Xuất</button>
               </div>
             </div>
+          </div>
+
+          <!-- Vertical Chronological Timeline (v6.15) -->
+          <div class="vl-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#0B3048]">🕒 Dòng Thời Gian Sản Xuất (Timeline)</h3>
+                <p class="text-[11px] text-[#0B3048]/60">Lịch sử sự kiện theo trình tự thời gian — chấm đặc là mốc đã xong, chấm rỗng nhấp nháy là công đoạn đang chạy</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="homeTimelineTaskSelect" onchange="renderHomeTimelineCard()" class="rounded-xl border border-[#D8D3C4] bg-[#F2F0E9] text-[#0B3048] px-3 py-1.5 text-xs font-bold max-w-[260px]">
+                  <option value="ALL">📌 Hoạt động gần đây toàn xưởng</option>
+                </select>
+              </div>
+            </div>
+            <div id="homeTimelineContainer"></div>
           </div>
         </section>
 
@@ -1564,6 +1706,24 @@
       <!-- Danh sách thẻ kho & xuất công trình (lưới responsive 1-2 cột, không cuộn ngang) -->
       <div id="warehouseListContainer" class="grid grid-cols-1 xl:grid-cols-2 gap-3"></div>
     </section>
+
+    <!-- MODAL TIMELINE LỊCH SỬ CÔNG ĐOẠN ĐẦU VIỆC (v6.15) -->
+    <div id="modalTaskTimeline" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3">
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] overflow-y-auto">
+        <div class="p-4 bg-[#0B3048] text-white flex items-center justify-between gap-2 sticky top-0 z-10">
+          <div class="min-w-0">
+            <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2"><span>🕒</span><span>Timeline Lịch Sử Công Việc</span></h3>
+            <p id="tlModalSubtitle" class="text-[11px] text-[#F2F0E9]/80 mt-0.5 truncate"></p>
+          </div>
+          <button type="button" onclick="closeTaskTimelineModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-sm shrink-0">✕</button>
+        </div>
+        <div id="tlModalBody" class="p-4 sm:p-5"></div>
+        <div class="p-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 sticky bottom-0">
+          <span class="text-[11px] text-slate-500">Chấm đặc = đã hoàn thành • Chấm rỗng nhấp nháy = đang thực hiện</span>
+          <button type="button" onclick="closeTaskTimelineModal()" class="px-4 py-1.5 rounded-xl bg-[#0B3048] text-[#B9F12F] text-xs font-extrabold hover:brightness-110">Đóng</button>
+        </div>
+      </div>
+    </div>
 
     <!-- MODAL CẬP NHẬT KHO & XUẤT CÔNG TRÌNH (v6.14) -->
     <div id="modalWarehouseUpdate" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3">
@@ -5524,7 +5684,7 @@
       if (Date.now() - lastUserEditActivityAt < 10000) {
         return true;
       }
-      const modals = ['authLoginScreen', 'modalNewTask', 'modalEditPassword', 'modalChangePassword', 'modalManagePermissions', 'modalWaitTask', 'modalTaskMaterials', 'modalReturnToDesign', 'modalRowMachines', 'modalTelegramReminder', 'modalConfirmRenumber', 'modalBulkProjectConfig', 'modalPushBulkBatch', 'modalBulkRoomDetail', 'modalHandoverForm', 'modalHandoverConfirm', 'modalWarehouseUpdate'];
+      const modals = ['authLoginScreen', 'modalNewTask', 'modalEditPassword', 'modalChangePassword', 'modalManagePermissions', 'modalWaitTask', 'modalTaskMaterials', 'modalReturnToDesign', 'modalRowMachines', 'modalTelegramReminder', 'modalConfirmRenumber', 'modalBulkProjectConfig', 'modalPushBulkBatch', 'modalBulkRoomDetail', 'modalHandoverForm', 'modalHandoverConfirm', 'modalWarehouseUpdate', 'modalTaskTimeline'];
       return modals.some(id => {
         const el = document.getElementById(id);
         return el && !el.classList.contains('hidden');
@@ -6813,6 +6973,7 @@
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                   <span class="text-xs font-black text-[#0B3048]">${m.prodPct}%</span>
+                  <button type="button" onclick="openTaskTimelineModal('${escAttr(t.code)}')" class="px-2 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[#0B3048] text-[11px] font-bold transition" title="Xem Timeline lịch sử công việc">🕒</button>
                   <button type="button" onclick="openFormForTask('${escAttr(t.code)}', 'all')" class="px-2.5 py-1 rounded-lg bg-[#0B3048] hover:bg-[#13405E] text-[#B9F12F] text-[11px] font-bold transition">Mở</button>
                 </div>
               </div>
@@ -6820,6 +6981,8 @@
           }).join('');
         }
       }
+
+      if (typeof renderHomeTimelineCard === 'function') { try { renderHomeTimelineCard(); } catch (tlErr) { console.error(tlErr); } }
 
       // Department pulse
       const pulseEl = document.getElementById('homeDeptPulseBox');
@@ -11960,6 +12123,7 @@
               <button type="button" onclick="openWarehouseModal('${escHtml(t.code)}')" class="px-3 py-1.5 rounded-xl bg-[#0B3048] hover:bg-[#103F5C] text-[#B9F12F] text-[11px] font-extrabold transition">✏️ Cập Nhật Kho / Xuất CT</button>
               <div class="flex items-center gap-1.5">
                 ${it.qtyInStock > 0 ? `<button type="button" onclick="quickDispatchAllToSite('${escHtml(t.code)}')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">🚚 Xuất Hết Đi CT</button>` : ''}
+                <button type="button" onclick="openTaskTimelineModal('${escHtml(t.code)}')" class="px-2.5 py-1.5 rounded-xl border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 text-[11px] font-bold transition">🕒 Timeline</button>
                 <button type="button" onclick="openTaskInForm('${escHtml(t.code)}')" class="px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">📋 Xem CV</button>
               </div>
             </div>
@@ -12188,6 +12352,273 @@
         note: wh.note || 'Xuất toàn bộ tồn kho đi công trình',
         forceOverride: false
       });
+    }
+
+
+    // ============================================================================
+    // v6.15: VERTICAL CHRONOLOGICAL TIMELINE COMPONENT (<ol>, <time datetime>, loading dot)
+    // ============================================================================
+    function fmtTimelineDateDisplay(isoOrDt) {
+      const s = String(isoOrDt || '').trim();
+      if (!s) return { datetime: '', dateText: 'Chưa ghi nhận', subText: '' };
+      const mDt = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}:\d{2}))?/);
+      if (mDt) {
+        const dtAttr = mDt[4] ? `${mDt[1]}-${mDt[2]}-${mDt[3]}T${mDt[4]}` : `${mDt[1]}-${mDt[2]}-${mDt[3]}`;
+        return {
+          datetime: dtAttr,
+          dateText: `${mDt[3]}/${mDt[2]}/${mDt[1]}`,
+          subText: mDt[4] || ''
+        };
+      }
+      return { datetime: s, dateText: s, subText: '' };
+    }
+
+    function buildTaskTimelineEvents(t) {
+      if (!t) return [];
+      const m = computeTaskMetrics(t);
+      const wh = (typeof getWarehouseRecordByCode === 'function') ? getWarehouseRecordByCode(t.code) : null;
+      const handovers = (Array.isArray(appState.handovers) ? appState.handovers : []).filter(h => String(h.taskCode || '').trim() === String(t.code || '').trim());
+      const events = [];
+
+      // 1. Khởi tạo
+      events.push({
+        sortKey: (t.startDate || '0000-00-00') + ' 01',
+        rawTime: t.startDate || '',
+        title: 'Khởi tạo đầu công việc',
+        detail: [t.customer ? ('Dự án: ' + t.customer) : '', t.deadline ? ('Hạn chót: ' + fmtTimelineDateDisplay(t.deadline).dateText + (t.deadlineTime ? ' ' + t.deadlineTime : '')) : ''].filter(Boolean).join(' • '),
+        dotTone: 'done',
+        loading: false
+      });
+
+      // 2. Thiết kế
+      const dSt = m.designStatus || t.designStatus || 'Chưa thực hiện';
+      if (dSt === 'Hoàn thành') {
+        events.push({
+          sortKey: (t.designEnd || t.designStart || t.startDate || '0000-00-00') + ' 02',
+          rawTime: t.designEnd || t.designStart || '',
+          title: 'Hoàn thành bản vẽ Thiết Kế',
+          detail: [t.designStaff ? ('Phụ trách: ' + t.designStaff) : '', t.boardQty ? ('Định mức: ' + t.boardQty + ' tấm') : ''].filter(Boolean).join(' • ') || 'Đã chốt hồ sơ kỹ thuật',
+          dotTone: 'done',
+          loading: false
+        });
+      } else if (dSt === 'Đang thực hiện') {
+        events.push({
+          sortKey: (t.designStart || '9999-12-30') + ' 02',
+          rawTime: t.designStart || '',
+          title: 'Đang triển khai Thiết Kế',
+          detail: [t.designStaff ? ('Phụ trách: ' + t.designStaff) : 'Chưa gán nhân sự', t.designNote || 'Đang dựng bản vẽ & bóc tách CNC'].filter(Boolean).join(' • '),
+          dotTone: 'loading',
+          loading: true
+        });
+      } else if (dSt === 'Bỏ qua' || dSt === 'Không thực hiện') {
+        events.push({
+          sortKey: (t.startDate || '0000-00-00') + ' 02',
+          rawTime: t.startDate || '',
+          title: 'Sản xuất trực tiếp (Bỏ qua Thiết Kế)',
+          detail: 'Chuyển thẳng xưởng gia công không qua phòng thiết kế',
+          dotTone: 'done',
+          loading: false
+        });
+      }
+
+      // 3. Chuyển giao sang Sản xuất
+      if (t.transferAt) {
+        events.push({
+          sortKey: t.transferAt + ' 03',
+          rawTime: t.transferAt,
+          title: 'Chuyển hồ sơ sang Bộ Phận Sản Xuất',
+          detail: [t.prodStaff ? ('Tiếp nhận: ' + t.prodStaff) : '', t.prodMachine ? ('Máy: ' + t.prodMachine) : ''].filter(Boolean).join(' • ') || 'Đã bàn giao file xuống xưởng',
+          dotTone: 'done',
+          loading: false
+        });
+      }
+
+      // 4. Sự kiện tạm chờ (nếu có)
+      if (t.waitStatus === 'Đang chờ' || t.waitStartAt) {
+        const isStillWaiting = t.waitStatus === 'Đang chờ';
+        events.push({
+          sortKey: (t.waitStartAt || '9999-12-30') + ' 04',
+          rawTime: t.waitStartAt || '',
+          title: isStillWaiting ? 'Đang tạm chờ xử lý' : 'Đã gỡ vướng mắc tạm chờ',
+          detail: [t.waitReason || 'Chờ phôi / bản vẽ / lệnh SX', t.prodNote || ''].filter(Boolean).join(' • '),
+          dotTone: isStillWaiting ? 'warn' : 'done',
+          loading: false
+        });
+      }
+
+      // 5. Gia công xưởng (4 công đoạn)
+      const stagesSummary = [
+        'Cắt: ' + (t.stageCut || 'Chưa làm'),
+        'Dán: ' + (t.stageEdge || 'Chưa làm'),
+        'Khoan: ' + (t.stageDrill || 'Chưa làm'),
+        'Bàn giao: ' + (t.stageHandover || 'Chưa làm')
+      ].join(' | ');
+
+      if (m.prodPct >= 100 || t.stageHandover === 'Hoàn thành') {
+        events.push({
+          sortKey: (t.prodDoneAt || t.actualDoneDate || '9999-12-28') + ' 05',
+          rawTime: t.prodDoneAt || t.actualDoneDate || '',
+          title: 'Hoàn thành gia công xưởng (100%)',
+          detail: [t.prodStaff ? ('PT SX: ' + t.prodStaff) : '', t.prodMachine ? ('Máy: ' + t.prodMachine) : '', stagesSummary].filter(Boolean).join(' • '),
+          dotTone: 'done',
+          loading: false
+        });
+      } else if (m.prodPct > 0 || t.stageCut === 'Đang thực hiện' || t.stageEdge === 'Đang thực hiện' || t.stageDrill === 'Đang thực hiện' || t.stageHandover === 'Đang thực hiện') {
+        events.push({
+          sortKey: (t.prodStartAt || t.transferAt || '9999-12-31') + ' 05',
+          rawTime: t.prodStartAt || t.transferAt || '',
+          title: `Đang gia công tại xưởng (${m.prodPct}%)`,
+          detail: [t.prodStaff ? ('PT SX: ' + t.prodStaff) : '', t.prodMachine ? ('Máy: ' + t.prodMachine) : '', stagesSummary].filter(Boolean).join(' • '),
+          dotTone: 'loading',
+          loading: true
+        });
+      }
+
+      // 6. Phiếu bàn giao nội bộ
+      handovers.forEach((h, idx) => {
+        const isDoneH = h.status === '✅ Đã nhận đủ';
+        events.push({
+          sortKey: (h.receivedAt || h.createdAt || '9999-12-29') + ' 06_' + idx,
+          rawTime: h.receivedAt || h.createdAt || '',
+          title: `Bàn giao nội bộ (${h.toDept || 'Tổ nhận'}): ${h.status || 'Đang giao'}`,
+          detail: [h.goodsInfo || '', h.receivedBy ? ('Người nhận: ' + h.receivedBy) : ''].filter(Boolean).join(' • '),
+          dotTone: isDoneH ? 'done' : 'loading',
+          loading: !isDoneH
+        });
+      });
+
+      // 7. Nhập kho xưởng
+      if (wh && (wh.stockInDate || Number(wh.qtyInStock) > 0)) {
+        events.push({
+          sortKey: (wh.stockInDate || '9999-12-29') + ' 07',
+          rawTime: wh.stockInDate || '',
+          title: Number(wh.qtyInStock) > 0 ? `Đang lưu kho xưởng (Tồn: ${wh.qtyInStock})` : 'Đã nhập kho thành phẩm',
+          detail: [wh.warehouseLocation ? ('Vị trí: ' + wh.warehouseLocation) : '', wh.note || ''].filter(Boolean).join(' • ') || 'Thành phẩm chờ điều phối xuất công trình',
+          dotTone: Number(wh.qtyInStock) > 0 ? 'warn' : 'done',
+          loading: false
+        });
+      }
+
+      // 8. Xuất công trình
+      if (wh && (wh.shippedDate || Number(wh.qtyShipped) > 0)) {
+        const fullyShipped = Number(wh.qtyInStock) <= 0 && (Number(wh.qtyPlan) <= 0 || Number(wh.qtyShipped) >= Number(wh.qtyPlan));
+        events.push({
+          sortKey: (wh.shippedDate || '9999-12-30') + ' 08',
+          rawTime: wh.shippedDate || '',
+          title: fullyShipped ? `Đã xuất đủ đi công trình (${wh.qtyShipped})` : `Xuất 1 phần đi công trình (${wh.qtyShipped}/${wh.qtyPlan || '?'})`,
+          detail: [wh.receiverInfo ? ('VC/Nhận: ' + wh.receiverInfo) : '', wh.note || ''].filter(Boolean).join(' • ') || 'Đã chuyển hàng ra công trình',
+          dotTone: fullyShipped ? 'done' : 'loading',
+          loading: !fullyShipped
+        });
+      }
+
+      // Ensure at most one event uses loading: true (the latest in-progress event per Timeline spec)
+      let loadingFound = false;
+      for (let i = events.length - 1; i >= 0; i--) {
+        if (events[i].loading) {
+          if (!loadingFound) loadingFound = true;
+          else { events[i].loading = false; events[i].dotTone = 'done'; }
+        }
+      }
+      return events;
+    }
+
+    function renderVerticalTimelineHtml(events, ariaLabel) {
+      if (!Array.isArray(events) || events.length === 0) {
+        return '<div class="p-6 text-center text-xs text-slate-500 rounded-xl border border-dashed border-slate-300">Chưa có mốc lịch sử nào được ghi nhận.</div>';
+      }
+      const itemsHtml = events.map(ev => {
+        const td = fmtTimelineDateDisplay(ev.rawTime);
+        const dotCls = ev.loading ? 'is-loading' : (ev.dotTone === 'error' ? 'is-error' : (ev.dotTone === 'warn' ? 'is-warn' : 'is-done'));
+        const itemCls = ev.loading ? 'vl-tl-item is-in-progress' : 'vl-tl-item';
+        const statusPill = ev.loading
+          ? '<span class="px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-bold">Đang thực hiện</span>'
+          : '';
+        return `
+          <li class="${itemCls}">
+            <div class="vl-tl-opposite">
+              <time datetime="${escHtml(td.datetime)}">${escHtml(td.dateText)}</time>
+              ${td.subText ? `<span class="vl-tl-subtime">${escHtml(td.subText)}</span>` : ''}
+            </div>
+            <div class="vl-tl-separator" aria-hidden="true">
+              <span class="vl-tl-dot ${dotCls}"></span>
+              <span class="vl-tl-connector"></span>
+            </div>
+            <div class="vl-tl-content">
+              <div class="vl-tl-title">
+                <span>${escHtml(ev.title)}</span>
+                ${statusPill}
+              </div>
+              ${ev.detail ? `<p class="vl-tl-detail">${escHtml(ev.detail)}</p>` : ''}
+            </div>
+          </li>`;
+      }).join('');
+      return `<ol class="vl-timeline" aria-label="${escHtml(ariaLabel || 'Dòng thời gian sự kiện')}">${itemsHtml}</ol>`;
+    }
+
+    function renderHomeTimelineCard() {
+      const container = document.getElementById('homeTimelineContainer');
+      const sel = document.getElementById('homeTimelineTaskSelect');
+      if (!container) return;
+      const tasks = Array.isArray(appState.tasks) ? appState.tasks : [];
+
+      if (sel) {
+        const prev = sel.value || 'ALL';
+        const opts = '<option value="ALL">📌 Hoạt động gần đây toàn xưởng</option>' +
+          tasks.slice(0, 80).map(t => `<option value="${escHtml(t.code)}">${escHtml(t.code)} — ${escHtml(t.title || '')}</option>`).join('');
+        sel.innerHTML = opts;
+        sel.value = (prev === 'ALL' || tasks.some(t => t.code === prev)) ? prev : 'ALL';
+      }
+
+      const chosen = sel ? sel.value : 'ALL';
+      if (chosen && chosen !== 'ALL') {
+        const task = tasks.find(t => t.code === chosen);
+        const events = buildTaskTimelineEvents(task);
+        container.innerHTML = renderVerticalTimelineHtml(events, 'Lịch sử công việc ' + (task ? task.code : ''));
+        return;
+      }
+
+      // Global recent workshop chronological timeline (latest 8 meaningful events)
+      const recent = [];
+      tasks.forEach(t => {
+        const evs = buildTaskTimelineEvents(t);
+        if (evs.length > 0) {
+          const latest = evs[evs.length - 1];
+          recent.push({
+            sortKey: latest.sortKey,
+            rawTime: latest.rawTime || t.deadline || t.startDate || '',
+            title: `[${t.code}] ${latest.title}`,
+            detail: `${t.customer ? t.customer + ' — ' : ''}${t.title || ''}${latest.detail ? ' • ' + latest.detail : ''}`,
+            dotTone: latest.dotTone,
+            loading: latest.loading
+          });
+        }
+      });
+      recent.sort((a, b) => String(a.sortKey).localeCompare(String(b.sortKey)));
+      const sliced = recent.slice(-8);
+      // Keep at most one loading indicator on the latest active item
+      let hasLoad = false;
+      for (let i = sliced.length - 1; i >= 0; i--) {
+        if (sliced[i].loading) {
+          if (!hasLoad) hasLoad = true;
+          else { sliced[i].loading = false; sliced[i].dotTone = 'done'; }
+        }
+      }
+      container.innerHTML = renderVerticalTimelineHtml(sliced, 'Dòng thời gian hoạt động xưởng gần đây');
+    }
+
+    function openTaskTimelineModal(taskCode) {
+      const t = (appState.tasks || []).find(x => x.code === taskCode);
+      if (!t) return;
+      const subEl = document.getElementById('tlModalSubtitle');
+      const bodyEl = document.getElementById('tlModalBody');
+      if (subEl) subEl.textContent = `${t.code} • ${t.customer || 'Chưa rõ KH'} — ${t.title || ''}`;
+      if (bodyEl) bodyEl.innerHTML = renderVerticalTimelineHtml(buildTaskTimelineEvents(t), 'Timeline ' + t.code);
+      document.getElementById('modalTaskTimeline')?.classList.remove('hidden');
+    }
+
+    function closeTaskTimelineModal() {
+      document.getElementById('modalTaskTimeline')?.classList.add('hidden');
     }
 
     if (document.readyState === 'loading') {
