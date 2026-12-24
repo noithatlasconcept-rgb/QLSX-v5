@@ -501,6 +501,83 @@
       border: 2px solid var(--vl-dot-surface, #ffffff);
       box-sizing: border-box;
     }
+
+    /* ==================== v6.17: PROGRESS RING, SPINNER & NATIVE <progress> BAR ==================== */
+    .vl-spinner {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      border: 2px solid rgba(11, 48, 72, 0.18);
+      border-top-color: #0284c7;
+      flex-shrink: 0;
+      box-sizing: border-box;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .vl-spinner {
+        animation: vlSpinLoop 0.75s linear infinite;
+      }
+    }
+    @keyframes vlSpinLoop {
+      to { transform: rotate(360deg); }
+    }
+
+    .vl-progress-ring {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .vl-progress-ring svg {
+      transform: rotate(-90deg);
+      display: block;
+    }
+    .vl-progress-ring-track {
+      fill: none;
+      stroke: #E6E2D6;
+    }
+    .vl-progress-ring-fill {
+      fill: none;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.35s ease;
+    }
+    .vl-progress-ring-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #0B3048;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    progress.vl-linear-progress {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border: none;
+      border-radius: 9999px;
+      background-color: #F2F0E9;
+      overflow: hidden;
+      display: block;
+    }
+    progress.vl-linear-progress::-webkit-progress-bar {
+      background-color: #F2F0E9;
+      border-radius: 9999px;
+    }
+    progress.vl-linear-progress::-webkit-progress-value {
+      background-color: var(--vl-prog-fill, #0B3048);
+      border-radius: 9999px;
+      transition: width 0.35s ease;
+    }
+    progress.vl-linear-progress::-moz-progress-bar {
+      background-color: var(--vl-prog-fill, #0B3048);
+      border-radius: 9999px;
+    }
   </style>
   <script src="config.js" onerror="window.__QLSX_CONFIG__=window.__QLSX_CONFIG__||{}"></script>
 </head>
@@ -824,6 +901,7 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <h1 id="vlActiveTabTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-[#0B3048] truncate">Trang Chủ Dashboard</h1>
                 <span id="vlLiveConnPill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#DFDBD0] text-[11px] font-bold text-[#0B3048] shadow-2xs" title="Trạng thái kết nối Google Sheet">
+                  <span id="vlLiveConnSpinner" class="vl-spinner hidden" role="progressbar" aria-label="Đang đồng bộ Google Sheet"></span>
                   <span id="vlLiveConnDot" class="vl-status-dot-wrap" data-status="offline" aria-hidden="true">
                     <span class="vl-status-dot-ping"></span>
                     <span class="vl-status-dot-core"></span>
@@ -7089,20 +7167,20 @@
       if (pulseEl) {
         const barRow = (label, val, maxVal, accentHex) => {
           const w = maxVal > 0 ? Math.min(100, Math.round((val / maxVal) * 100)) : 0;
-          return `
-            <div>
-              <div class="flex items-center justify-between text-[11px] font-bold text-[#0B3048] mb-1">
-                <span>${label}</span>
-                <span>${val}/${maxVal}</span>
-              </div>
-              <div class="w-full h-2 rounded-full bg-[#F2F0E9] overflow-hidden">
-                <div class="h-full rounded-full transition-all duration-500" style="width:${w}%;background:${accentHex};"></div>
-              </div>
-            </div>
-          `;
+          return (typeof renderLinearProgressBarHtml === 'function')
+            ? renderLinearProgressBarHtml(w, label, { detailText: `${val}/${maxVal} (${w}%)`, fillHex: accentHex })
+            : `<div><progress class="vl-linear-progress" value="${w}" max="100"></progress></div>`;
         };
+        const overallDonePct = tasks.length > 0 ? Math.round((done / tasks.length) * 100) : 0;
         const activeCount = Math.max(1, activeProdCount);
         pulseEl.innerHTML = `
+          <div class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-[#F2F0E9]/80 border border-[#E6E2D6]">
+            <div class="min-w-0">
+              <div class="text-[11px] font-extrabold text-[#0B3048]">Tiến Độ Hoàn Thành Toàn Xưởng</div>
+              <div class="text-[10px] text-[#0B3048]/65">${done}/${tasks.length} đầu việc đã hoàn thành</div>
+            </div>
+            ${typeof renderProgressRingHtml === 'function' ? renderProgressRingHtml(overallDonePct, { size: 46, stroke: 4.5, label: 'Tiến độ toàn xưởng', fillHex: overallDonePct >= 80 ? '#059669' : '#0B3048' }) : ''}
+          </div>
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="rounded-xl bg-[#F2F0E9] p-2.5 border border-[#E6E2D6]">
               <p class="text-[10px] font-bold text-[#0B3048]/60 uppercase">TK Chưa làm</p>
@@ -12171,7 +12249,10 @@
                   </div>
                   <h4 class="text-sm font-extrabold text-slate-900 mt-1 break-words">${escHtml(t.title || '(Chưa đặt tên hạng mục)')}</h4>
                 </div>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-extrabold shrink-0 ${statusBadgeCls}">${typeof renderStatusDotHtml === 'function' ? renderStatusDotHtml(hasErr ? 'busy' : (it.bucket === 'shipped' || it.bucket === 'in-prod' ? 'available' : (it.bucket === 'in-stock' ? 'away' : 'offline')), it.statusLabel, { live: it.bucket === 'in-prod' && !hasErr }) : ''}<span>${it.statusLabel}</span></span>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${typeof renderProgressRingHtml === 'function' ? renderProgressRingHtml(it.qtyPlan > 0 ? Math.min(100, Math.round((it.qtyShipped / it.qtyPlan) * 100)) : it.metrics.prodPct, { size: 38, stroke: 3.5, label: 'Tỉ lệ xuất CT ' + t.code, fillHex: it.bucket === 'shipped' ? '#059669' : (hasErr ? '#e11d48' : '#0B3048') }) : ''}
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-extrabold ${statusBadgeCls}">${typeof renderStatusDotHtml === 'function' ? renderStatusDotHtml(hasErr ? 'busy' : (it.bucket === 'shipped' || it.bucket === 'in-prod' ? 'available' : (it.bucket === 'in-stock' ? 'away' : 'offline')), it.statusLabel, { live: it.bucket === 'in-prod' && !hasErr }) : ''}<span>${it.statusLabel}</span></span>
+                </div>
               </div>
 
               <!-- Dải kiểm tra chéo 5 công đoạn -->
@@ -12785,6 +12866,12 @@
         label = 'Live Google Sheet';
       }
 
+      const spinner = document.getElementById('vlLiveConnSpinner');
+      const isLoadingSync = raw.includes('🟡') || raw.includes('Đang đồng bộ') || raw.includes('Đang tải');
+      if (spinner) {
+        spinner.classList.toggle('hidden', !isLoadingSync);
+        dot.classList.toggle('hidden', isLoadingSync);
+      }
       dot.setAttribute('data-status', st);
       dot.classList.toggle('is-live', live);
       txt.textContent = label;
@@ -12864,6 +12951,50 @@
         else if (s.waiting > 0) { st = 'away'; label = `Đang chờ (${s.waiting})`; }
         return renderAvatarWithPresenceHtml(s.name, st, label, { surface: '#ffffff', live: live });
       }).join('');
+    }
+
+
+    // ============================================================================
+    // v6.17: PROGRESS INDICATORS (INDETERMINATE SPINNER, DETERMINATE RING, NATIVE <progress>)
+    // ============================================================================
+    function renderIndeterminateSpinnerHtml(accessibleLabel) {
+      const lbl = accessibleLabel || 'Đang tải dữ liệu';
+      return `<span class="vl-spinner" role="progressbar" aria-label="${escHtml(lbl)}"></span>`;
+    }
+
+    function renderProgressRingHtml(pct, opts) {
+      const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      const size = (opts && Number(opts.size)) || 44;
+      const stroke = (opts && Number(opts.stroke)) || 4;
+      const r = (size - stroke) / 2;
+      const c = 2 * Math.PI * r;
+      const offset = Number((c * (1 - clamped / 100)).toFixed(2));
+      const fillHex = (opts && opts.fillHex) || '#0B3048';
+      const label = (opts && opts.label) || 'Tiến độ';
+      const fontSize = size <= 40 ? '9.5px' : '11px';
+      return `
+        <div class="vl-progress-ring" style="width:${size}px;height:${size}px;" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${clamped}" aria-label="${escHtml(label)}: ${clamped}%" title="${escHtml(label)}: ${clamped}%">
+          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+            <circle class="vl-progress-ring-track" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}"></circle>
+            <circle class="vl-progress-ring-fill" cx="${size / 2}" cy="${size / 2}" r="${r}" stroke-width="${stroke}" stroke="${escHtml(fillHex)}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset}"></circle>
+          </svg>
+          <span class="vl-progress-ring-label" style="font-size:${fontSize};">${clamped}%</span>
+        </div>`;
+    }
+
+    function renderLinearProgressBarHtml(pct, label, opts) {
+      const clamped = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+      const fillHex = (opts && opts.fillHex) || '#0B3048';
+      const rightText = (opts && opts.detailText) || (clamped + '%');
+      const ariaLbl = `${label || 'Tiến độ'}: ${clamped}%`;
+      return `
+        <div>
+          <div class="flex items-center justify-between text-[11px] font-bold text-[#0B3048] mb-1">
+            <span>${escHtml(label || '')}</span>
+            <span class="tabular-nums">${escHtml(rightText)}</span>
+          </div>
+          <progress class="vl-linear-progress" value="${clamped}" max="100" aria-label="${escHtml(ariaLbl)}" style="--vl-prog-fill:${escHtml(fillHex)};">${clamped}%</progress>
+        </div>`;
     }
 
     if (document.readyState === 'loading') {
