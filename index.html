@@ -1073,6 +1073,131 @@
         border-color: #0B3048 !important;
       }
     }
+  
+    /* === MOBILE 9:16 QUICK-TRACK READ-ONLY MONITOR & TIMELINE (v6.21) === */
+    #vlMobileQuickMonitor {
+      display: none;
+    }
+
+    /* Mobile 9:16 is strictly Read-Only Quick Monitoring: hide heavy desktop tables & edit triggers */
+    body[data-vl-view-mode="mobile"] #vlBtnAddNewTask,
+    body[data-vl-view-mode="mobile"] #vlSubTabBar,
+    body[data-vl-view-mode="mobile"] #globalFilterBar,
+    body[data-vl-view-mode="mobile"] #vlScrollArea > .tab-panel,
+    body[data-vl-view-mode="mobile"] #vlScrollArea > div > .tab-panel {
+      display: none !important;
+    }
+    body[data-vl-view-mode="mobile"] #vlMobileQuickMonitor {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 8px 10px 84px;
+      width: 100%;
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    /* Compact Mobile Quick Filter Chips */
+    .vl-mob-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .vl-mob-chip {
+      padding: 4px 9px;
+      border-radius: 9999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border: 1px solid #DFDBD0;
+      background: #FFFFFF;
+      color: #0B3048;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .vl-mob-chip.is-active {
+      background: #0B3048;
+      color: #B9F12F;
+      border-color: #0B3048;
+    }
+
+    /* Quick-Track Opaque Card (Content stays 100% opaque, clean & scannable) */
+    .vl-mob-task-card {
+      background: #FFFFFF;
+      border: 1px solid #E2DDD2;
+      border-radius: 16px;
+      padding: 10px 11px;
+      box-shadow: 0 2px 8px -2px rgba(11, 48, 72, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+      width: 100%;
+      cursor: pointer;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .vl-mob-task-card:hover {
+      border-color: #0B3048;
+      box-shadow: 0 6px 14px -4px rgba(11, 48, 72, 0.14);
+    }
+    .vl-mob-task-card:focus-visible {
+      outline: 2px solid #0B3048;
+      outline-offset: 2px;
+    }
+
+    /* 4-Stage Visual Progress Pills (Read-Only) */
+    .vl-mob-stage-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .vl-mob-stage-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 3px 4px;
+      border-radius: 8px;
+      font-size: 9.5px;
+      font-weight: 700;
+      line-height: 1.1;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .vl-mob-stage-pill.st-done {
+      background: #ECFDF5;
+      color: #047857;
+      border-color: #A7F3D0;
+    }
+    .vl-mob-stage-pill.st-doing {
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border-color: #BFDBFE;
+    }
+    .vl-mob-stage-pill.st-todo {
+      background: #F8FAFC;
+      color: #64748B;
+      border-color: #E2E8F0;
+    }
+    .vl-mob-stage-pill.st-skip {
+      background: #F1F5F9;
+      color: #94A3B8;
+      border-color: #E2E8F0;
+      text-decoration: line-through;
+    }
+
+    /* Optimize Read-Only Timeline Modal for Smartphone 9:16 */
+    body[data-vl-view-mode="mobile"] #modalTaskTimeline {
+      padding: 10px !important;
+    }
+    body[data-vl-view-mode="mobile"] #modalTaskTimeline > div {
+      max-width: 396px !important;
+      max-height: 82vh !important;
+      border-radius: 22px !important;
+    }
+    body[data-vl-view-mode="mobile"] #modalTaskTimeline .vl-timeline {
+      font-size: 11.5px;
+    }
   </style>
   <script src="config.js" onerror="window.__QLSX_CONFIG__=window.__QLSX_CONFIG__||{}"></script>
 </head>
@@ -1423,7 +1548,7 @@
               <span id="viewportModeIcon" aria-hidden="true">📱</span>
               <span id="viewportModeText" class="vl-mob-hide-label">Mobile 9:16</span>
             </button>
-            <button type="button" onclick="openNewTaskModal()" data-glass-tone="accent" class="vl-glass-btn px-4 py-2 font-extrabold text-xs sm:text-sm flex items-center gap-1.5" title="Tạo nhanh đầu công việc mới">
+            <button id="vlBtnAddNewTask" type="button" onclick="openNewTaskModal()" data-glass-tone="accent" class="vl-glass-btn px-4 py-2 font-extrabold text-xs sm:text-sm flex items-center gap-1.5" title="Tạo nhanh đầu công việc mới">
               <span aria-hidden="true">＋</span>
               <span class="vl-mob-hide-label">Thêm Công Việc</span>
             </button>
@@ -1570,6 +1695,26 @@
 
       <!-- Dedicated Scrollable Task Data Area (Sidebar & Top Chrome stay 100% frozen) -->
       <main id="vlScrollArea" class="flex-1 min-h-0 lg:overflow-y-auto overflow-x-hidden w-full">
+        <!-- MOBILE 9:16 QUICK-TRACK READ-ONLY VIEW (Theo dõi công việc nhanh, không chỉnh sửa) -->
+        <section id="vlMobileQuickMonitor" aria-label="Theo dõi nhanh tiến độ công việc trên điện thoại">
+          <div class="bg-white rounded-2xl border border-[#DFDBD0] p-2.5 space-y-2 shadow-2xs">
+            <div class="flex items-center justify-between gap-2">
+              <span id="mobQuickScopeLabel" class="text-[11px] font-extrabold text-[#0B3048] truncate">👁️ Theo dõi nhanh • Trang chủ</span>
+              <span id="mobQuickCountBadge" class="px-2 py-0.5 rounded-full bg-[#F2F0E9] text-[#0B3048] text-[10px] font-extrabold shrink-0">0 việc</span>
+            </div>
+            <div class="relative">
+              <input id="mobQuickSearch" type="search" oninput="renderMobileQuickMonitor()" placeholder="🔍 Tìm mã CV, hạng mục, dự án, nhân sự..." class="w-full rounded-xl border border-slate-300 bg-slate-50/70 px-3 py-1.5 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B3048]" />
+            </div>
+            <div id="mobQuickChips" class="vl-mob-chip-row" role="group" aria-label="Lọc nhanh trạng thái công việc">
+              <button type="button" data-mob-filter="open" onclick="setMobileQuickFilter('open')" class="vl-mob-chip is-active">Đang mở</button>
+              <button type="button" data-mob-filter="overdue" onclick="setMobileQuickFilter('overdue')" class="vl-mob-chip">🔴 Quá hạn</button>
+              <button type="button" data-mob-filter="waiting" onclick="setMobileQuickFilter('waiting')" class="vl-mob-chip">⏸️ Chờ</button>
+              <button type="button" data-mob-filter="done" onclick="setMobileQuickFilter('done')" class="vl-mob-chip">🟢 Xong</button>
+              <button type="button" data-mob-filter="all" onclick="setMobileQuickFilter('all')" class="vl-mob-chip">Tất cả</button>
+            </div>
+          </div>
+          <div id="mobQuickCardList" class="space-y-2"></div>
+        </section>
         <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-4 space-y-5">
 
         <!-- ==================== TAB 0 (MẶC ĐỊNH SAU ĐĂNG NHẬP): TRANG CHỦ DASHBOARD (v6.0) ==================== -->
@@ -2396,7 +2541,7 @@
       <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] overflow-y-auto">
         <div class="p-4 bg-[#0B3048] text-white flex items-center justify-between gap-2 sticky top-0 z-10">
           <div class="min-w-0">
-            <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2"><span>🕒</span><span>Timeline Lịch Sử Công Việc</span></h3>
+            <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-2"><span>🕒</span><span>Timeline Tiến Trình</span><span class="px-1.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold text-[#B9F12F]">Chỉ xem</span></h3>
             <p id="tlModalSubtitle" class="text-[11px] text-[#F2F0E9]/80 mt-0.5 truncate"></p>
           </div>
           <button type="button" onclick="closeTaskTimelineModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-sm shrink-0">✕</button>
@@ -6904,6 +7049,7 @@
       renderLoadBalanceTab();
       updateBulkSelectionUI();
       renderCharts();
+      if (typeof renderMobileQuickMonitor === "function") renderMobileQuickMonitor();
     }
 
     function setTopKpiLabels(cfg) {
@@ -7561,6 +7707,7 @@
       document.querySelectorAll('.sb-nav-btn').forEach(b => b.classList.remove('is-active'));
       const activeSb = document.getElementById(sidebarMap[validId] || 'sbNav-home');
       if (typeof syncMobileBottomNavActive === 'function') syncMobileBottomNavActive(validId);
+      if (typeof renderMobileQuickMonitor === 'function') renderMobileQuickMonitor();
       if (activeSb) activeSb.classList.add('is-active');
 
       const titleEl = document.getElementById('vlActiveTabTitle');
@@ -13621,6 +13768,7 @@
       }
       if (icon) icon.textContent = normalized === 'mobile' ? '🖥️' : '📱';
       if (text) text.textContent = normalized === 'mobile' ? 'Desktop' : 'Mobile 9:16';
+      if (normalized === 'mobile' && typeof renderMobileQuickMonitor === 'function') renderMobileQuickMonitor();
       if (normalized === 'desktop' && typeof toggleMobileSidebar === 'function') {
         toggleMobileSidebar(false);
       }
@@ -13652,6 +13800,149 @@
         btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
         btn.setAttribute('tabindex', isAct ? '0' : '-1');
       });
+    }
+
+    
+    let mobileQuickFilterStatus = 'open';
+
+    function setMobileQuickFilter(statusKey) {
+      mobileQuickFilterStatus = statusKey || 'open';
+      document.querySelectorAll('#mobQuickChips .vl-mob-chip').forEach(btn => {
+        btn.classList.toggle('is-active', btn.getAttribute('data-mob-filter') === mobileQuickFilterStatus);
+      });
+      renderMobileQuickMonitor();
+    }
+
+    function getMobileStagePillHtml(shortLabel, stVal) {
+      const s = String(stVal || '').trim();
+      let cls = 'st-todo';
+      let ico = '○';
+      if (s === 'Hoàn thành') { cls = 'st-done'; ico = '✓'; }
+      else if (s === 'Đang thực hiện') { cls = 'st-doing'; ico = '◔'; }
+      else if (s === 'Không thực hiện' || s === 'Bỏ qua') { cls = 'st-skip'; ico = '–'; }
+      return `<span class="vl-mob-stage-pill ${cls}" title="${escAttr(shortLabel + ': ' + (s || 'Chưa thực hiện'))}"><span>${ico}</span><span>${shortLabel}</span></span>`;
+    }
+
+    function renderMobileQuickMonitor() {
+      const listEl = document.getElementById('mobQuickCardList');
+      if (!listEl) return;
+      const tasks = Array.isArray(appState && appState.tasks) ? appState.tasks : [];
+      const tab = (typeof currentActiveTabId === 'string' && currentActiveTabId) ? currentActiveTabId : 'home';
+      const q = String(document.getElementById('mobQuickSearch')?.value || '').trim().toLowerCase();
+
+      const scopeTitleMap = {
+        'home': 'Trang chủ (Ưu tiên)',
+        'tong-hop': 'Tổng hợp',
+        'nhap-lieu': 'Tổng hợp',
+        'thiet-ke': 'Bộ phận Thiết kế',
+        'san-xuat': 'Bộ phận Sản xuất',
+        'kho-hang': 'Kho & Xuất công trình',
+        'du-an': 'Theo Dự án',
+        'ban-giao': 'Bàn giao nội bộ',
+        'can-bang': 'Tải máy & Sản xuất',
+        'may-moc': 'Máy gia công',
+        'kpi': 'Tổng hợp tiến độ'
+      };
+      const scopeLabelEl = document.getElementById('mobQuickScopeLabel');
+      if (scopeLabelEl) scopeLabelEl.textContent = `👁️ Theo dõi nhanh • ${scopeTitleMap[tab] || 'Tổng hợp'}`;
+
+      const refTodayStr = (document.getElementById('headerRefDate')?.textContent || '').trim() || new Date().toISOString().slice(0, 10);
+      const enriched = tasks.map(t => {
+        const m = (typeof computeTaskMetrics === 'function') ? computeTaskMetrics(t) : { prodPct: 0, alertStatus: '', waitingActive: Boolean(t.isWaiting) };
+        const active4 = [t.stageCut, t.stageEdge, t.stageDrill, t.stageHandover].filter(s => s !== 'Không thực hiện' && s !== 'Bỏ qua');
+        const mobPct = t.sentToProd && active4.length > 0
+          ? Math.round((active4.reduce((acc, s) => acc + (s === 'Hoàn thành' ? 1 : (s === 'Đang thực hiện' ? 0.5 : 0)), 0) / active4.length) * 100)
+          : (t.designStatus === 'Hoàn thành' ? 100 : (t.designStatus === 'Đang thực hiện' ? 50 : 0));
+        const allFourDone = Boolean(t.sentToProd) && [t.stageCut, t.stageEdge, t.stageDrill, t.stageHandover].every(s => s === 'Hoàn thành' || s === 'Không thực hiện' || s === 'Bỏ qua');
+        const isDone = Boolean(t.actualDoneDate) || (allFourDone && !t.isWaiting);
+        const isWaiting = !isDone && Boolean(m.waitingActive || t.isWaiting);
+        const dlStr = String(t.deadline || '').slice(0, 10);
+        const isOverdue = !isDone && (m.alertStatus === 'Quá hạn' || (Boolean(dlStr) && dlStr < refTodayStr));
+        const isNear = !isDone && !isOverdue && (String(m.alertStatus || '').includes('Cận hạn') || (Boolean(dlStr) && dlStr === refTodayStr));
+        return { t, m, mobPct, isDone, isOverdue, isNear, isWaiting };
+      });
+
+      let filtered = enriched.filter(({ t, isDone, isOverdue, isWaiting }) => {
+        // Department scope filter
+        if (tab === 'thiet-ke' && t.sentToProd) return false;
+        if (tab === 'san-xuat' && !t.sentToProd) return false;
+
+        // Status chip filter
+        if (mobileQuickFilterStatus === 'open' && isDone) return false;
+        if (mobileQuickFilterStatus === 'overdue' && !isOverdue) return false;
+        if (mobileQuickFilterStatus === 'waiting' && !isWaiting) return false;
+        if (mobileQuickFilterStatus === 'done' && !isDone) return false;
+
+        // Search query
+        if (q) {
+          const hay = [t.code, t.title, t.customer, t.designStaff, t.prodStaff, t.prodMachine, t.waitReason].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      // Priority sort: Overdue -> Waiting -> Near-due -> Open -> Done, then earliest deadline
+      filtered.sort((a, b) => {
+        const rank = x => x.isDone ? 4 : (x.isOverdue ? 0 : (x.isWaiting ? 1 : (x.isNear ? 2 : 3)));
+        const rd = rank(a) - rank(b);
+        if (rd !== 0) return rd;
+        return String(a.t.deadline || '9999').localeCompare(String(b.t.deadline || '9999'));
+      });
+
+      const badgeEl = document.getElementById('mobQuickCountBadge');
+      if (badgeEl) badgeEl.textContent = `${filtered.length} việc`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Không có đầu việc phù hợp bộ lọc hiện tại.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(({ t, m, mobPct, isDone, isOverdue, isNear, isWaiting }) => {
+        const pct = Math.max(0, Math.min(100, Math.round(Number(mobPct || 0))));
+        let statusBadge = '<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-extrabold">Đang chạy</span>';
+        if (isDone) statusBadge = '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">✓ Hoàn thành</span>';
+        else if (isWaiting) statusBadge = '<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-[10px] font-extrabold">⏸️ Đang chờ</span>';
+        else if (isOverdue) statusBadge = '<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-extrabold">🔴 Quá hạn</span>';
+        else if (isNear) statusBadge = '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-extrabold">🟡 Cận hạn</span>';
+
+        const dlTxt = t.deadline ? String(t.deadline).slice(5, 10).split('-').reverse().join('/') : 'Chưa đặt';
+        const staffTxt = t.sentToProd ? (t.prodStaff || t.designStaff || 'Chưa phân') : (t.designStaff || 'Chưa phân');
+        const machTxt = t.prodMachine ? ` • ⚙️ ${escHtml(t.prodMachine)}` : '';
+
+        const stageBlock = t.sentToProd
+          ? `<div class="vl-mob-stage-grid">
+               ${getMobileStagePillHtml('Cắt', t.stageCut)}
+               ${getMobileStagePillHtml('Dán', t.stageEdge)}
+               ${getMobileStagePillHtml('Khoan', t.stageDrill)}
+               ${getMobileStagePillHtml('Giao', t.stageHandover)}
+             </div>`
+          : `<div class="flex items-center justify-between text-[10.5px] px-2 py-1 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 font-semibold">
+               <span>📐 Thiết kế: <strong>${escHtml(t.designStatus || 'Chưa thực hiện')}</strong></span>
+               <span class="text-slate-400">Chưa chuyển SX</span>
+             </div>`;
+
+        const waitLine = isWaiting && t.waitReason
+          ? `<div class="text-[10px] font-semibold text-purple-800 bg-purple-50/80 border border-purple-200 rounded-lg px-2 py-1">⏸️ ${escHtml(t.waitReason)}</div>`
+          : '';
+
+        return `<button type="button" onclick="openTaskTimelineModal('${escAttr(t.code)}')" class="vl-mob-task-card" aria-label="Xem timeline chỉ xem cho ${escAttr(t.code)}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-xs font-black text-[#0B3048] truncate">${escHtml(t.code)}</span>
+              ${statusBadge}
+            </div>
+            <span class="text-xs font-black ${isDone ? 'text-emerald-700' : (isOverdue ? 'text-rose-600' : 'text-[#0B3048]')} shrink-0">${pct}%</span>
+          </div>
+          <div class="text-xs font-bold text-slate-800 leading-snug line-clamp-2">${escHtml(t.title || 'Chưa có tên hạng mục')}</div>
+          <div class="flex items-center justify-between gap-2 text-[10.5px] text-slate-500">
+            <span class="truncate">👤 ${escHtml(staffTxt)}${machTxt}</span>
+            <span class="shrink-0 font-bold ${isOverdue ? 'text-rose-600' : 'text-slate-600'}">📅 ${escHtml(dlTxt)}</span>
+          </div>
+          ${stageBlock}
+          <progress class="vl-linear-progress w-full h-1.5" max="100" value="${pct}" aria-label="Tiến độ ${pct}%"></progress>
+          ${waitLine}
+        </button>`;
+      }).join('');
     }
 
     function initViewportDisplayMode() {
